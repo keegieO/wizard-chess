@@ -2,11 +2,17 @@
 
 Chess in the browser where every piece is a wizard, and captured ones burn, freeze, turn into toads or burst into birds. Play the computer at five levels, a friend on the same device, or a friend anywhere with an invite link.
 
-Three ways to play:
+The menu is a map of the castle. Each room is something to do:
 
-- **Story**: eight games that tell the story of Tollmere Castle.
-- **House duel**: chess with a wizard for each side. Pick a house, a wand (wood and core), a best subject and your strengths. Once a turn you can cast a card before you move; spells aimed at your rival roll a d20. Wins earn XP and levels.
-- **Classic chess**: just chess.
+- **Great hall**: house duels (chess with a wizard and spells for each side) or classic chess, against the computer or a friend.
+- **The story**: eight games that tell the story of Tollmere Castle. Each wizard you beat teaches you a spell.
+- **The lake**: four knockout cups, three games each.
+- **The Long Night**: eight cells with a different small army in each. Win and pick something to carry down. Lose and it's over.
+- **Trials**: 29 checkmate puzzles, 13 of them solved with a spell.
+- **Study**: choose the eight spells you take into a duel. There are 20.
+- **Shop** and **Trophies**: spend coins on boards, rooms and spells, and collect 20 trophies.
+
+Progress is saved in the browser on that device.
 
 ## Put it on Vercel
 
@@ -32,6 +38,7 @@ If a game won't connect, the browser console shows relay errors.
 | File | What it does |
 | --- | --- |
 | `index.html` | Page, menus and styles |
+| `castle.js`, `trials.js` | Cups, the Long Night, shop, trophies and the puzzles |
 | `game.js` | Turns, menus, typed moves, invites, clocks, saving |
 | `engine.js`, `worker.js` | Chess rules and the computer player |
 | `duel.js` | Houses, subjects, cards and the duel rules |

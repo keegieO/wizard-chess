@@ -32,13 +32,18 @@ const dye=(t,L)=>{const c=t.image,g=c.getContext('2d'),d=g.createImageData(256,1
 const dyeTex=L=>{const c=document.createElement('canvas');c.width=256;c.height=16;const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=T.NearestFilter;dye(t,L);return t};
 const at=q=>V(((q&7)-3.5)*2,0,(3.5-(q>>4))*2);
 
+const ROOMS={hall:{bg:0x21152b,hemi:[0xb9b2e8,0x4a2c30,1.25],key:[0xffe2b8,2.5],fire:[0xff8a3c,150],flame:0xffa040,glow:0xff7a28,stone:0x9589a2},
+ frost:{bg:0x14243e,hemi:[0xc4dcff,0x34466a,1.35],key:[0xd4e6ff,2.3],fire:[0x4ea2ff,140],flame:0x7cc4ff,glow:0x3a86ff,stone:0x9fb6d0,snow:1},
+ deep:{bg:0x0b1711,hemi:[0xa8dcb8,0x1f3226,1],key:[0xd6ffe0,1.8],fire:[0x46f087,130],flame:0x86ffa6,glow:0x2fd070,stone:0x748c7c},
+ dawn:{bg:0x5a3336,hemi:[0xffe0c8,0x6a4438,1.5],key:[0xffcf98,3.100],fire:[0xff9a50,90],flame:0xffb060,glow:0xff8a38,stone:0xc0a498}};
+const MARBLE={plum:[['#3a2450','#b98ad8','#6d4a90'],['#e9dcc3','#9a7f5c','#fff6e2']],lake:[['#143447','#7cc6dd','#2a627c'],['#e6eaea','#7f97a0','#ffffff']],forest:[['#173a2a','#86c79a','#2f6a4a'],['#ebe3c4','#8f8a55','#fffbe2']],ember:[['#4c1620','#e79a86','#84303a'],['#efdcc4','#a8714f','#fff1dc']],gilt:[['#1c1a22','#d9aa4a','#3a3644'],['#f0ead8','#c39a48','#ffffff']]};
 export async function createScene(host,progress){
   const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   let dpr=Math.min(devicePixelRatio||1,2);R.setPixelRatio(dpr);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;host.append(R.domElement);
   const S=new T.Scene();S.background=new T.Color(0x21152b);S.fog=new T.Fog(0x21152b,40,95);
   const cam=new T.PerspectiveCamera(36,1,.5,260),ctl=new OrbitControls(cam,R.domElement);
   ctl.enableDamping=true;ctl.enablePan=false;ctl.maxPolarAngle=1.36;ctl.minPolarAngle=.02;ctl.minDistance=10;ctl.target.set(0,.4,0);
-  S.add(new T.HemisphereLight(0xb9b2e8,0x4a2c30,1.25));
+  const hemi=new T.HemisphereLight(0xb9b2e8,0x4a2c30,1.25);S.add(hemi);
   const key=new T.DirectionalLight(0xffe2b8,2.5);key.position.set(9,22,12);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:5,far:50});key.shadow.bias=-.0006;key.shadow.normalBias=.03;S.add(key);
   const endL=[1,-1].map(d=>{const l=new T.PointLight(d>0?0x7fb8ff:0xff5fa8,55,17,1.7);l.position.set(0,7.5,d*13.5);S.add(l);return l});
   {const e=new T.Scene(),box=(c,i,x,y,z,w,h,d)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);e.add(m)};box(0x1a1626,1,0,0,0,30,20,30);box(0xffc27a,14,6,9,4,5,.2,5);box(0x7f9cff,5,-14,4,-6,.2,7,5);for(const [x,z] of [[13,9],[13,-9],[-13,9],[-9,-14],[9,-14]])box(0xff9440,16,x,1,z,.7,1.600,.7);const g=new T.PMREMGenerator(R);S.environment=g.fromScene(e,.03).texture;S.environmentIntensity=.3;g.dispose()}
@@ -76,6 +81,9 @@ export async function createScene(host,progress){
      for(let k=0;k<5;k++){const a=k*Math.PI/2,o=k<4?.62:0,h=k<4?.42:.7,X=Math.cos(a)*o,Z=Math.sin(a)*o;c(new T.CylinderGeometry(.15,.09,.07,10),X,2.15,Z,gi);c(new T.CylinderGeometry(.085,.095,h,8),X,2.18+h/2,Z,gw);flames.push([S,x+X,2.36+h,z+Z,.42])}}
    for(const [g,m] of [[gi,iron],[gw,wax]]){const k=new T.Mesh(mergeGeometries(g.map(q=>q.index?q.toNonIndexed():q)),m);k.castShadow=true;S.add(k)}}
   const flameMat=new T.SpriteMaterial({map:tx.fx_flame,color:0xffa040,blending:T.AdditiveBlending,depthWrite:false,transparent:true}),glowMat=new T.SpriteMaterial({map:tx.fx_smoke,color:0xff7a28,opacity:.34,blending:T.AdditiveBlending,depthWrite:false,transparent:true});
+  // The room can change: same castle, different night. Boards are repainted, not reloaded.
+  let fire=150;const hs=new T.BufferGeometry(),hN=420;{const P=new Float32Array(hN*3);for(let i=0;i<hN;i++){P[i*3]=rand(-16,16);P[i*3+1]=rand(0,14);P[i*3+2]=rand(-16,16)}hs.setAttribute('position',new T.BufferAttribute(P,3))}const fall=new T.Points(hs,new T.PointsMaterial({color:0xffffff,size:.11,transparent:true,opacity:.8,depthWrite:false}));fall.visible=false;fall.frustumCulled=false;S.add(fall);
+  function setPlace(id){const p=ROOMS[id]||ROOMS.hall;S.background.set(p.bg);S.fog.color.set(p.bg);hemi.color.set(p.hemi[0]);hemi.groundColor.set(p.hemi[1]);hemi.intensity=p.hemi[2];key.color.set(p.key[0]);key.intensity=p.key[1];fire=p.fire[1];for(const l of torches)l.color.set(p.fire[0]);flameMat.color.set(p.flame);glowMat.color.set(p.glow);stone.color.set(p.stone);fall.visible=!!p.snow}
   const fl=flames.map(([g,x,y,z,k=1])=>{const s=new T.Sprite(flameMat);s.position.set(x,y,z);const o=new T.Sprite(glowMat);o.position.set(x,y,z);o.scale.setScalar(k<1?1.7:5);g.add(s,o);s.userData.k=k;return s});
   const snowM=new T.PointsMaterial({color:0xffffff,size:.13,transparent:true,opacity:.9,depthWrite:false,fog:false});const magic={};{const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d');g.translate(512,512);g.strokeStyle='#ffcf7a';g.lineCap='round';
     const circ=(R,w)=>{g.lineWidth=w;g.beginPath();g.arc(0,0,R,0,7);g.stroke()};circ(505,4);circ(497,1.5);circ(436,3);circ(428,1.5);
@@ -100,8 +108,9 @@ export async function createScene(host,progress){
     for(let i=0;i<90;i++){const x=rand(0,1024),y=rand(0,1024),R0=rand(60,240),q=g.createRadialGradient(x,y,0,x,y,R0);q.addColorStop(0,cloud);q.addColorStop(1,'transparent');g.globalAlpha=rand(.05,.2);g.fillStyle=q;g.fillRect(0,0,1024,1024)}
     g.strokeStyle=vein;for(let i=0;i<70;i++){let x=rand(-50,1074),y=rand(-50,1074),a=rand(0,6.3);g.globalAlpha=rand(.12,.6);g.lineWidth=rand(.6,3.2);g.beginPath();g.moveTo(x,y);for(let k=0;k<46;k++){a+=rand(-.42,.42);x+=Math.cos(a)*13;y+=Math.sin(a)*13;g.lineTo(x,y)}g.stroke()}
     const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t};
-  for(const [d,t] of [[0,marble('#3a2450','#b98ad8','#6d4a90')],[1,marble('#e9dcc3','#9a7f5c','#fff6e2')]]){const gs=[];for(let r=0;r<8;r++)for(let f=0;f<8;f++)if((r+f)%2==d){const b=new T.BoxGeometry(1.985,.12,1.985),u=b.attributes.uv,ox=Math.random()*.75,oy=Math.random()*.75;for(let i=0;i<u.count;i++)u.setXY(i,ox+u.getX(i)*.24,oy+u.getY(i)*.24);b.translate((f-3.5)*2,-.06,(3.5-r)*2);gs.push(b)}
-    const k=new T.Mesh(mergeGeometries(gs),new T.MeshStandardMaterial({map:t,roughness:.46,metalness:.02}));k.receiveShadow=true;S.add(k)}
+  const floor=[];let painted='plum';function setBoard(id){if(id==painted||!MARBLE[id])return;painted=id;floor.forEach((m,i)=>{m.map.dispose();m.map=marble(...MARBLE[id][i]);m.needsUpdate=true})}
+  for(const [d,t] of MARBLE.plum.map((a,i)=>[i,marble(...a)])){const gs=[];for(let r=0;r<8;r++)for(let f=0;f<8;f++)if((r+f)%2==d){const b=new T.BoxGeometry(1.985,.12,1.985),u=b.attributes.uv,ox=Math.random()*.75,oy=Math.random()*.75;for(let i=0;i<u.count;i++)u.setXY(i,ox+u.getX(i)*.24,oy+u.getY(i)*.24);b.translate((f-3.5)*2,-.06,(3.5-r)*2);gs.push(b)}
+    const k=new T.Mesh(mergeGeometries(gs),new T.MeshStandardMaterial({map:t,roughness:.46,metalness:.02}));k.receiveShadow=true;S.add(k);floor.push(k.material)}
   {const m=new T.MeshStandardMaterial({color:0x5d3b2a,roughness:.65}),gold=new T.MeshStandardMaterial({color:0xd9a441,roughness:.55,metalness:.6});
    const slab=new T.Mesh(new T.BoxGeometry(18.6,.7,18.6),m);slab.position.y=-.42;slab.receiveShadow=true;S.add(slab);
    for(let i=0;i<4;i++){const b=new T.Mesh(new T.BoxGeometry(16.3,.12,.12),gold);b.position.set(i<2?0:(i-2.5)*32.3/2,-.02,i<2?(i-.5)*32.3/2:0);if(i>1)b.rotation.y=Math.PI/2;S.add(b)}
@@ -276,11 +285,11 @@ export async function createScene(host,progress){
     sfx.bolt();await tween(.34,t=>{const p=c0.clone().lerp(end,t);p.y+=Math.sin(t*Math.PI)*.8;spr('fx_glow',p,V(),{life:.3,a:1.8,b:.2,color:col});for(let i=0;i<3;i++)spr('fx_star',p,V(rand(-1,1),rand(-1,1),rand(-1,1)),{life:.45,a:.5,b:.05,color:col})},true);if(e!=epoch)return;
     flash(end,col,320);ringOut(end,col,2.8);sparks(end,col,14);if(first!=null)gaze=end;
     if(!mv.length){sfx.good();if(z)beam(z.o.position,col,.9,3);await wait(.4)}
-    for(const [k,q,to] of mv){const p=find(q);if(k=='frost'){sfx.frost();status([...ev.fx]);await wait(.45)}else if(k=='ward'){sfx.ward();status([...ev.fx]);await wait(.45)}
+    for(const [k,q,to] of mv){const p=find(q);if(k=='frost'){sfx.frost();status([...ev.fx]);await wait(.45)}else if(k=='ward'){if(mv[0][1]!=q)continue;sfx.ward();status([...ev.fx]);await wait(.45)}
       else if(k=='break'&&p){p.gone=true;await kill(p,at(q).add(V(0,0,p.dark?1:-1)),false,{color:col,way:'stone'})}
       else if(k=='swap'){const r=find(to);if(!p||!r)continue;sfx.swap();const A=at(q),B=at(to);await tween(.95,t=>{p.o.position.lerpVectors(A,B,t);r.o.position.lerpVectors(B,A,t);p.o.position.y=Math.sin(t*Math.PI)*2.6;r.o.position.y=Math.sin(t*Math.PI)*1.2;for(const x of [p,r])if(Math.random()<.6)spr('fx_star',x.o.position.clone().setY(x.o.position.y+.4),V(0,-.6,0),{life:.5,a:.4,b:.05,color:col})});p.set(to);r.set(q);sfx.land();shake(.12);puff(A,8);puff(B,8)}
       else if(k=='new'){if(p){sfx.poof();p.gone=true;await tween(.35,t=>{p.inn.scale.setScalar(1-t);p.inn.rotation.y=t*7});p.drop()}const n=new Piece(b[q],q);n.rise=-3.2;sfx.arrive();beam(at(q),col,1.3,2.8);await tween(.9,t=>{n.rise=-3.2*(1-t);if(Math.random()<.5)trail(at(q).x+rand(-.7,.7),at(q).z+rand(-.7,.7),1)});shake(.12)}
-      else if(k=='move'&&p){const A=at(q),B=at(to);if(ev.id=='blink'){sfx.blink();await tween(.28,t=>p.inn.scale.set(1-t,1+t*.8,1-t));p.o.position.copy(B);flash(B.clone().setY(1.2),col,260);ringOut(B,col,2.2);await tween(.28,t=>p.inn.scale.set(t,1.8-.8*t,t));p.inn.scale.setScalar(1)}else if(ev.id=='shove'||ev.id=='lure'){ev.id=='lure'?sfx.pull():sfx.push();shake(.12);const d=B.clone().sub(A);await tween(.42,t=>{p.o.position.lerpVectors(A,B,1-(1-t)**2);p.lean=.28*Math.sin(t*Math.PI)*(d.z*(p.dark?1:-1)>0?1:-1);trail(p.o.position.x,p.o.position.z,1)},true);p.lean=0;sfx.step()}else if(p.c.leap)await p.leap(B);else{await p.face(B);await p.walk(B)}p.set(to);p.idle();await p.turn(p.home)}
+      else if(k=='move'&&p){const A=at(q),B=at(to);if(ev.id=='blink'||ev.id=='gate'){sfx.blink();await tween(.28,t=>p.inn.scale.set(1-t,1+t*.8,1-t));p.o.position.copy(B);flash(B.clone().setY(1.2),col,260);ringOut(B,col,2.2);await tween(.28,t=>p.inn.scale.set(t,1.8-.8*t,t));p.inn.scale.setScalar(1)}else if(ev.id=='shove'||ev.id=='hurl'||ev.id=='lure'){ev.id=='lure'?sfx.pull():sfx.push();shake(.12);const d=B.clone().sub(A);await tween(.42,t=>{p.o.position.lerpVectors(A,B,1-(1-t)**2);p.lean=.28*Math.sin(t*Math.PI)*(d.z*(p.dark?1:-1)>0?1:-1);trail(p.o.position.x,p.o.position.z,1)},true);p.lean=0;sfx.step()}else if(p.c.leap)await p.leap(B);else{await p.face(B);await p.walk(B)}p.set(to);p.idle();await p.turn(p.home)}
       if(e!=epoch)return}
     status(ev.fx);if(mv.some(m=>m[0]=='new'))for(const p of pieces)p.tag.visible=badges&&!p.gone;await wait(.15)}
   // a small picture of a wizard for the page
@@ -356,7 +365,7 @@ export async function createScene(host,progress){
     calmInk();v.drop();if(!big)await wait(.28);orbit=0}
   const find=q=>{for(const p of pieces)if(p.q==q&&!p.gone)return p};
   const api={
-    setDuel,cast,status,portrait,way(w){bag=Array(9).fill(w)},
+    setDuel,setPlace,setBoard,cast,status,portrait,way(w){bag=Array(9).fill(w)},
     pieces,tween,wait,canvas:R.domElement,
     sync(b){epoch++;hush();rush(false);for(const j of [...jobs])jobs.delete(j);ctl.enabled=true;for(const p of [...pieces])p.drop();for(let q=0;q<120;q++)if(!(q&0x88)&&b[q])new Piece(b[q],q);for(const x of sp){x.s.visible=false;x.l=0}for(const x of shards){S.remove(x.o);x.o.geometry.dispose()}shards.length=0;calmInk();for(const f of loose)S.remove(f);loose.clear();birds.visible=portal.visible=false;slowmo=skip=1;clearSpells();gaze=null;freeze=orbit=0;for(const m of [...rings,...beams,...scars])m.visible=false},
     async move({from,to,cap,capAt,castle,promo}){const a=find(from),dst=at(to);if(!a)return;gaze=a.o.position;sfx.pan(dst.x/14*(side?-1:1));const e=epoch;
@@ -390,8 +399,9 @@ export async function createScene(host,progress){
     for(const x of sp)if(x.l>0){x.l-=dt;const k=1-Math.max(0,x.l)/x.m;x.s.position.addScaledVector(x.v,dt);x.v.multiplyScalar(1-2*Math.min(.4,dt));x.s.scale.setScalar(x.a+(x.b-x.a)*k);x.s.material.opacity=x.o*(1-k*k);if(x.l<=0)x.s.visible=false}
     people(dt,clock);
     for(const b of magic.snow){const a=b.attributes.position;for(let i=0;i<a.count;i++){a.array[i*3+1]-=dt*(.5+(i%7)*.09);a.array[i*3]+=Math.sin(clock*.8+i)*dt*.22;if(a.array[i*3+1]<-3.6){a.array[i*3+1]=2.6;a.array[i*3]=rand(-1.6,1.6)}}a.needsUpdate=true}
+    if(fall.visible){const a=hs.attributes.position;for(let i=0;i<hN;i++){a.array[i*3+1]-=dt*(.6+(i%7)*.12);a.array[i*3]+=Math.sin(clock*.6+i)*dt*.3;if(a.array[i*3+1]<-.6)a.array[i*3+1]=14}a.needsUpdate=true}
     for(const p of magic.pic)if(p.t)p.t.offset.set(.07+Math.sin(clock*.5+p.s)*.055,.07+Math.sin(clock*.83+p.s)*.03);
-    fl.forEach((s,i)=>{const f=Math.sin(clock*11+i*2)*.1+Math.sin(clock*23+i)*.07;const k=s.userData.k;s.scale.set((1.5+f)*k,(2+f*2.5)*k,1)});torches.forEach((l,i)=>l.intensity=150+Math.sin(clock*9+i*3)*12+Math.sin(clock*21+i)*9);
+    fl.forEach((s,i)=>{const f=Math.sin(clock*11+i*2)*.1+Math.sin(clock*23+i)*.07;const k=s.userData.k;s.scale.set((1.5+f)*k,(2+f*2.5)*k,1)});torches.forEach((l,i)=>l.intensity=fire+Math.sin(clock*9+i*3)*12+Math.sin(clock*21+i)*9);
     magic.ring.rotation.z+=dt*.03;magic.ring.material.opacity=.55+Math.sin(clock*.9)*.15;{const a=magic.motes.geometry.attributes.position;for(let i=0;i<a.count;i++){a.array[i*3+1]+=dt*(.12+(i%5)*.04);a.array[i*3]+=Math.sin(clock*.4+i)*dt*.15;if(a.array[i*3+1]>9.500)a.array[i*3+1]=.2}a.needsUpdate=true}
     capM.opacity=.65+Math.sin(clock*5)*.2;mk.hintA.material.opacity=mk.hintB.material.opacity=capM.opacity;
     if(ctl.enabled)ctl.update();
