@@ -4,7 +4,7 @@ Chess in the browser where every piece is a wizard, and captured ones burn, free
 
 Two ways to play:
 
-- **House duel**: chess with a wizard for each side. Pick one of four houses, a best subject and your strengths. Once a turn you can cast a card before you move.
+- **House duel**: chess with a wizard for each side. Pick a house, a wand (wood and core), a best subject and your strengths. Once a turn you can cast a card before you move; spells aimed at your rival roll a d20. Wins earn XP and levels.
 - **Classic chess**: just chess.
 
 ## Put it on Vercel

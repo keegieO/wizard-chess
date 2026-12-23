@@ -21,9 +21,9 @@ const t0=Date.now();export const trace=[];const note=(...a)=>{trace.push(((Date.
 // The invite link carries the whole game: code, sender's side, game number, moves. It works with or without a live connection.
 export const linkFor=n=>`${HOME}#play-${n.code}-${n.side}-${n.no.toString(36)}-${n.pack}`;
 // A house duel link carries the sender's wizard instead of the moves; those come live.
-export const linkForDuel=n=>`${HOME}#duel-${n.code}-${n.side}-${n.no.toString(36)}-${btoa(unescape(encodeURIComponent(JSON.stringify([n.ch.name,n.ch.house,n.ch.cls,n.ch.look,n.ch.ex])))).replace(/\+/g,'.').replace(/\//g,'_').replace(/=/g,'')}`;
+export const linkForDuel=n=>`${HOME}#duel-${n.code}-${n.side}-${n.no.toString(36)}-${btoa(unescape(encodeURIComponent(JSON.stringify([n.ch.name,n.ch.house,n.ch.cls,n.ch.look,n.ch.ex,n.ch.lv,n.ch.wood,n.ch.core])))).replace(/\+/g,'.').replace(/\//g,'_').replace(/=/g,'')}`;
 export function readCode(t){t=t.trim();if(t.includes('#'))t=t.split('#').pop();t=t.split(/\s/)[0];const d=t.match(/^duel-([0-9a-z]{5})-([01])-([0-9a-z]{1,3})-([\w.]{8,400})$/i);
-  if(d)try{const [name,house,cls,look,ex]=JSON.parse(decodeURIComponent(escape(atob(d[4].replace(/\./g,'+').replace(/_/g,'/')))));return{duel:true,code:d[1].toLowerCase(),side:+d[2],no:parseInt(d[3],36),ch:{name,house,cls,look,ex}}}catch{return null}
+  if(d)try{const [name,house,cls,look,ex,lv,wood,core]=JSON.parse(decodeURIComponent(escape(atob(d[4].replace(/\./g,'+').replace(/_/g,'/')))));return{duel:true,code:d[1].toLowerCase(),side:+d[2],no:parseInt(d[3],36),ch:{name,house,cls,look,ex,lv,wood,core}}}catch{return null}
   t=t.toLowerCase();const m=t.match(/^play-([0-9a-z]{5})-([01])-([0-9a-z]{1,3})-([0-9a-z]+)$/);
   if(m){const u=unpack(m[4]);return u?{code:m[1],side:+m[2],no:parseInt(m[3],36),...u}:null}
   t=t.replace(/^live-/,'');return/^[0-9a-z]{5}$/.test(t)?{code:t.replace(/[il]/g,'1').replace(/o/g,'0')}:null}
