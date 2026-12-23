@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Wizard chess</title>
+<meta name="description" content="Living stone chess. Open the link and play a friend live.">
+<meta property="og:title" content="Wizard chess"><meta property="og:description" content="You have been challenged. Open to play live."><meta name="theme-color" content="#21152b">
+<meta name="claude:search" content="A 3D wizard chess game with living pieces that walk across a torchlit stone hall and smash each other when captured. Pieces are carved stone statues that crack and shatter into rubble with sound. Play against the computer at five difficulty levels or against a friend, on the same device, by tapping or by typing moves like knight to f3. Fantasy battle chess on a marble board in a rune-lit hall, a sun court against a thorn court.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@600&display=swap">
+<link rel="icon" href="data:,"><style>
+:root{color-scheme:dark;--bg:#21152b;--panel:#33203f;--line:#5a3f69;--ink:#fbeed3;--soft:#cdb8d2;--go:#5fe0b0;--goink:#0d2a20;--bad:#ff8a7a}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Alegreya Sans",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+button,input{font:inherit;color:inherit}[hidden]{display:none!important}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font-weight:500}
+button:hover{border-color:var(--soft)}button:disabled{opacity:.45;cursor:default}
+a.btn{display:grid;place-items:center;min-height:44px;border-radius:10px;background:var(--go);color:var(--goink);font-weight:700;text-decoration:none}
+button.go{background:var(--go);color:var(--goink);border-color:var(--go);font-weight:700}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.plate{display:flex;align-items:center;gap:10px;padding:8px 16px;min-height:52px}
+.plate b{font-weight:700;white-space:nowrap}.plate .took{display:flex;flex-wrap:wrap;flex:1;align-items:center}.took svg{width:19px;height:19px;margin-right:-4px}.took i{font-style:normal;color:var(--soft);font-size:15px;margin-left:9px}
+.plate time{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;padding:2px 10px;border-radius:8px;background:var(--panel)}.plate.on time{background:var(--go);color:var(--goink)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid var(--soft)}.on .dot{background:var(--go);border-color:var(--go)}
+#stage{position:relative}#stage canvas{position:absolute;inset:0;touch-action:none;outline:none}
+#say{position:absolute;z-index:2;left:50%;top:10px;transform:translateX(-50%);padding:6px 16px;border-radius:10px;background:#21152bd9;font-size:18px;font-weight:500;text-align:center;max-width:calc(100% - 32px);width:max-content;pointer-events:none}
+#dock{background:var(--bg);border-top:1px solid var(--line)}
+#moves{display:flex;gap:4px;overflow-x:auto;padding:0 16px 6px;min-height:32px;scrollbar-width:none;color:var(--soft);font-size:16px}#moves span{flex:none;padding:2px 6px;border-radius:6px}#moves span:last-child{background:var(--panel);color:var(--ink)}#moves em{font-style:normal;opacity:.7;flex:none;padding:2px 0 2px 6px}
+#bar{display:flex;gap:8px;padding:0 16px 12px;flex-wrap:wrap}#cast{display:flex;gap:8px;flex:1 1 260px}#cast input{flex:1;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#180e20}#cast input::placeholder{color:#a58fae}
+#tools{display:flex;gap:8px;flex:1 1 300px}#tools button{flex:1;padding:0 6px;white-space:nowrap}
+.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#160c1eb3;overflow:auto;z-index:5}
+.card{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 22px 20px;display:grid;gap:16px}
+h1{font:600 clamp(44px,10vw,60px)/.95 "Grenze Gotisch",Georgia,serif;margin:0}h2{font:600 38px/1 "Grenze Gotisch",Georgia,serif;margin:0}p{margin:0}
+fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:6px;color:var(--soft);font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg label{flex:1 1 auto;position:relative}.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);white-space:nowrap}.seg input:checked+span{background:var(--go);color:var(--goink);border-color:var(--go);font-weight:700}.seg input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+#note{color:var(--soft);font-size:16px;margin-top:6px}.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}.fine{color:var(--soft);font-size:14px}.fine a{color:inherit}
+#promo .row button{height:84px;display:grid;place-items:center;font-size:15px;padding:6px}#promo svg{width:40px;height:40px}
+#codeI,#invL{flex:1 1 180px;width:100%;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#180e20}#codeI::placeholder{color:#a58fae}#invC{font-size:52px;font-weight:700;line-height:1;text-align:center;letter-spacing:.12em;padding:14px 0;border-radius:12px;background:var(--bg);user-select:all}#netMsg{padding:10px 14px;border-radius:10px;background:var(--bg)}#invite,#own{z-index:7}
+#load{height:10px;border-radius:5px;background:var(--bg);overflow:hidden}#load i{display:block;height:100%;width:3%;background:var(--go)}
+@media(max-height:640px){.plate{min-height:44px;padding-block:3px}.card{gap:10px;padding:16px}h1{font-size:38px}}
+@media(max-height:460px){#moves{display:none}#bar{flex-wrap:nowrap;padding-bottom:6px}#cast{flex-basis:180px}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head><body>
+<header class="plate" id="pTop"><span class="dot"></span><b></b><span class="took"></span><time hidden></time><button id="menuB">Menu</button></header>
+<main id="stage"><div id="say" role="status" aria-live="polite">Waking the pieces</div></main>
+<footer id="dock"><div class="plate" id="pBot"><span class="dot"></span><b></b><span class="took"></span><time hidden></time></div>
+<div id="moves" aria-label="Moves so far"></div>
+<div id="bar"><form id="cast"><input id="spell" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Type a move" placeholder="Order a piece: knight to f3"><button>Go</button></form>
+<div id="tools"><button id="undoB">Undo</button><button id="hintB">Hint</button><button id="viewB">Top view</button><button id="flipB">Flip</button></div></div></footer>
+
+<div class="sheet" id="menu"><form class="card" id="setup"><h1>Wizard chess</h1>
+<div id="loading"><p style="margin-bottom:8px">Waking the pieces</p><div id="load"><i></i></div></div>
+<div id="opts" hidden style="display:grid;gap:14px">
+<fieldset><legend>Opponent</legend><div class="seg" data-k="mode"></div></fieldset>
+<fieldset id="fLevel"><legend>Difficulty</legend><div class="seg" data-k="level"></div><div id="note"></div></fieldset>
+<fieldset id="fSide"><legend>Your side</legend><div class="seg" data-k="side"></div></fieldset>
+<div id="netBox" hidden style="display:grid;gap:10px"><div id="netGo" style="display:grid;gap:10px"><a class="btn" href="https://claude.ai/artifact/AMxrBh899D1skrnQ8EcRtX">Open the live game</a><p class="fine">Live games with friends run in their own invite-only copy. Every move shows up on both screens by itself.</p></div><div id="netLive" style="display:grid;gap:10px"><div class="row"><button type="button" class="go" id="liveB">Invite a friend</button></div>
+<div class="row"><input id="codeI" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your friend's code or link" placeholder="Got a link or code? Paste it"><button id="joinB" style="flex:0 0 auto">Join</button></div>
+<p id="netMsg" role="status" hidden></p>
+<p class="fine" id="netFine">Your friend just opens the link. Moves show up live, no account needed.</p></div></div>
+<fieldset id="fClock"><legend>Clock</legend><div class="seg" data-k="clock"></div></fieldset>
+<div class="row"><button class="go" id="startB">Start game</button><button type="button" id="contB" hidden>Continue game</button></div>
+<fieldset><legend>Settings</legend><div class="row" id="sets"></div></fieldset>
+<p class="fine">Grand statues made for this game. Small characters and hall by Kay Lousberg (KayKit). Music and sounds made for this game. Particles by Kenney. The packs are free CC0 from itch.io.</p></div></form></div>
+<div class="sheet" id="invite" hidden><div class="card"><h2 id="invT"></h2><p id="invP"></p><div id="invC"></div><input id="invL" readonly aria-label="Link to send"><p id="invN" role="status"></p><p id="invS" class="fine" hidden>To play live, tap Share at the top of the page in Claude, add your friend’s email, and have them sign in with it.</p><div class="row"><button class="go" id="shareB" hidden>Share</button><button class="go" id="copyB">Copy link</button><button id="invX">Close</button></div></div></div>
+<div class="sheet" id="rep" hidden><div class="card"><h2>Connection report</h2><pre id="repT" class="fine" style="margin:0;white-space:pre-wrap;user-select:text"></pre><button id="repX">Close</button></div></div>
+<div class="sheet" id="own" hidden><div class="card"><h2>This is your own invite</h2><p>Your friend should be the one to open it.</p><div class="row"><button class="go" id="ownK">Keep my side</button><button id="ownF">Play the other side</button></div></div></div>
+<div class="sheet" id="promo" hidden><div class="card"><h2>Promote your pawn</h2><div class="row"></div></div></div>
+<div class="sheet" id="over" hidden><div class="card"><h2></h2><p></p><div class="row"><button class="go" id="againB">Play again</button><button id="lookB">See the board</button></div></div></div>
+<script type="module" src="game.js"></script></body></html>

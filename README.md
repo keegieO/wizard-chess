@@ -1,0 +1,37 @@
+# Wizard chess
+
+Living stone chess in the browser. Play the computer at five levels, a friend on the same device, or a friend anywhere with an invite link.
+
+## Put it on Vercel
+
+1. Go to https://vercel.com/new and import this repo.
+2. Leave every setting as it is (Framework Preset: Other, no build command) and press Deploy.
+
+Every push to `main` updates the site.
+
+## Run it on your computer
+
+    npx serve -l 3000
+
+Then open http://localhost:3000. Opening `index.html` by double-clicking won't work, because browsers block game files loaded that way.
+
+## Playing a friend
+
+Menu > Friend online > Invite a friend, then send the link. No accounts. Moves travel through two free public MQTT relays (EMQX and HiveMQ), so only moves and a random ID go through them. To use your own relay, change `RELAYS` in `net.js`.
+
+If a game won't connect, the browser console shows relay errors.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `index.html` | Page, menus and styles |
+| `game.js` | Turns, menus, typed moves, invites, clocks, saving |
+| `engine.js`, `worker.js` | Chess rules and the computer player |
+| `scene.js` | The 3D hall, statues, fights and camera |
+| `sound.js`, `sfx/` | Music and sound effects |
+| `net.js` | Live play |
+| `assets/` | Statues, characters, hall, textures |
+| `vendor/` | three.js and MQTT.js |
+
+Credits are in `CREDITS.txt`.
