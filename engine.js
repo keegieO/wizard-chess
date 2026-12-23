@@ -126,8 +126,8 @@ export const LEVELS=[
  {name:'Conjurer',note:'A solid casual player.',depth:3,noise:22,wild:0},
  {name:'Archmage',note:'Punishes loose pieces. Thinks about a second.',ms:900},
  {name:'Grandmage',note:'The strongest. Takes up to four seconds a move.',ms:4000}];
-export function think(g,level,history=[]){
-  const L=LEVELS[level],root=g.legal();if(!root.length)return 0;
+export function think(g,level,history=[],only=null){ // only: the moves spells allow right now
+  const L=LEVELS[level],allow=only&&new Set(only),root=only||g.legal();if(!root.length)return 0;
   if(level>1&&history.length<10){const c=BOOK.filter(l=>l.length>history.length&&history.every((s,i)=>l[i]==s));
     if(c.length){const s=c[Math.random()*c.length|0][history.length],m=root.find(m=>g.san(m)==s);if(m)return m}}
   if(root.length==1)return root[0];
@@ -145,7 +145,7 @@ export function think(g,level,history=[]){
     const i=g.h1&TS-1;let h=0;if(tk1[i]==g.h1&&tk2[i]==g.h2){h=tm[i];if(ply&&td[i]>=d){let v=tv[i];if(v>MATE-200)v-=ply;else if(v<200-MATE)v+=ply;if(tf[i]==0||(tf[i]==1&&v>=b)||(tf[i]==2&&v<=a))return v}}
     if(nul&&!chk&&d>=3&&b<MATE-200&&g.b.some(p=>p>>3==g.s&&(p&7)>P&&(p&7)<K)&&g.evaluate()>=b){g.nullMove();const v=-search(d-3,-b,-b+1,ply+1,false);g.undo();if(stop)return 0;if(v>=b)return b}
     let best=-MATE*2,bm=0,n=0,fl=2;
-    for(const m of order(g.gen(),h,ply)){const mover=g.b[m&127];if(!g.make(m))continue;n++;let v;const q=!(m>>17&1)&&!(m>>14&7);
+    for(const m of order(g.gen(),h,ply)){if(!ply&&allow&&!allow.has(m))continue;const mover=g.b[m&127];if(!g.make(m))continue;n++;let v;const q=!(m>>17&1)&&!(m>>14&7);
       if(n==1)v=-search(d-1,-b,-a,ply+1,true);else{const r=d>=3&&n>4&&q&&!chk?(n>12?2:1):0;
         v=-search(d-1-r,-a-1,-a,ply+1,true);if(v>a&&(r||v<b))v=-search(d-1,-b,-a,ply+1,true)}
       g.undo();if(stop)return 0;

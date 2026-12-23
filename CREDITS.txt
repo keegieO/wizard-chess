@@ -1,6 +1,7 @@
-Grand statues, sound effects and the music "The Long Hall": made for this game
+Grand statues, house crests, cards, map drawings, sound effects and the music "The Long Hall", "By Candle and Map" and "Two Wands": made for this game
 Music and effects use samples from the FluidR3 GM soundfont, copyright 2000-2002, 2008 Frank Wen (MIT license)
 KayKit Adventurers, Skeletons and Dungeon Remastered by Kay Lousberg (CC0) - kaylousberg.itch.io
 Particle Pack by Kenney (CC0) - kenney-assets.itch.io
 three.js (MIT) - threejs.org
 MQTT.js (MIT) - github.com/mqttjs/MQTT.js
+Fonts: IM Fell English SC by Igino Marini and Alegreya by Huerta Tipografica (SIL OFL 1.1, licences in fonts/)

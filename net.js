@@ -20,7 +20,11 @@ export function unpack(code){try{if(!/^[xw][0-9a-z]{6,1500}$/.test(code))return 
 const t0=Date.now();export const trace=[];const note=(...a)=>{trace.push(((Date.now()-t0)/1000).toFixed(1)+' '+a.join(' '));if(trace.length>40)trace.shift()};
 // The invite link carries the whole game: code, sender's side, game number, moves. It works with or without a live connection.
 export const linkFor=n=>`${HOME}#play-${n.code}-${n.side}-${n.no.toString(36)}-${n.pack}`;
-export function readCode(t){t=t.trim().toLowerCase();if(t.includes('#'))t=t.split('#').pop();t=t.split(/\s/)[0];const m=t.match(/^play-([0-9a-z]{5})-([01])-([0-9a-z]{1,3})-([0-9a-z]+)$/);
+// A house duel link carries the sender's wizard instead of the moves; those come live.
+export const linkForDuel=n=>`${HOME}#duel-${n.code}-${n.side}-${n.no.toString(36)}-${btoa(unescape(encodeURIComponent(JSON.stringify([n.ch.name,n.ch.house,n.ch.cls,n.ch.look,n.ch.ex])))).replace(/\+/g,'.').replace(/\//g,'_').replace(/=/g,'')}`;
+export function readCode(t){t=t.trim();if(t.includes('#'))t=t.split('#').pop();t=t.split(/\s/)[0];const d=t.match(/^duel-([0-9a-z]{5})-([01])-([0-9a-z]{1,3})-([\w.]{8,400})$/i);
+  if(d)try{const [name,house,cls,look,ex]=JSON.parse(decodeURIComponent(escape(atob(d[4].replace(/\./g,'+').replace(/_/g,'/')))));return{duel:true,code:d[1].toLowerCase(),side:+d[2],no:parseInt(d[3],36),ch:{name,house,cls,look,ex}}}catch{return null}
+  t=t.toLowerCase();const m=t.match(/^play-([0-9a-z]{5})-([01])-([0-9a-z]{1,3})-([0-9a-z]+)$/);
   if(m){const u=unpack(m[4]);return u?{code:m[1],side:+m[2],no:parseInt(m[3],36),...u}:null}
   t=t.replace(/^live-/,'');return/^[0-9a-z]{5}$/.test(t)?{code:t.replace(/[il]/g,'1').replace(/o/g,'0')}:null}
 
@@ -48,7 +52,7 @@ async function viaRelay(code,me,onPeers,onLink){
   const cl=RELAYS.map((url,i)=>{const b=boxes[i],m=mqtt.connect(url,{protocolVersion:5,clientId:'wc'+rid(14),clean:true,keepalive:20,reconnectPeriod:2000,connectTimeout:8000,will:{topic:flag,payload:'',qos:1,retain:true}});
     m.on('connect',()=>{b.up=true;b.on.clear();m.subscribe(base+'/#',{qos:1});m.publish(flag,'1',{qos:1,retain:true,properties:{messageExpiryInterval:3600}});if(last)m.publish(mine,last,keep);onLink(true)});
     m.on('close',()=>{b.up=false;b.on.clear();push();if(!boxes.some(x=>x.up))onLink(false)});m.on('error',e=>console.warn('relay',url,e.message));
-    m.on('message',(t,raw)=>{const [kind,c]=t.slice(base.length+1).split('/'),x=raw.toString();if(x.length>4000||!c)return;
+    m.on('message',(t,raw)=>{const [kind,c]=t.slice(base.length+1).split('/'),x=raw.toString();if(x.length>6000||!c)return;
       if(kind=='on'){if(x)b.on.add(c);else{b.on.delete(c);if(c==me&&!left)m.publish(flag,'1',{qos:1,retain:true})}} // our own old connection timing out must not mark us gone
       else if(kind=='s'){if(!x)b.s.delete(c);else try{const p=JSON.parse(x);if(ok(p)&&p.c==c)b.s.set(c,p)}catch{}}push()});return m});
   const wakeUp=()=>{if(document.visibilityState=='visible')cl.forEach((m,i)=>{if(!boxes[i].up&&!left)m.reconnect()})};document.addEventListener('visibilitychange',wakeUp);
