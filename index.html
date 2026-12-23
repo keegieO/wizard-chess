@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Wizard chess</title>
-<meta name="description" content="Living stone chess. Open the link and play a friend live.">
+<meta name="description" content="Wizard chess with real spells. Open the link and play a friend live.">
 <meta property="og:title" content="Wizard chess"><meta property="og:description" content="You have been challenged. Open to play live."><meta name="theme-color" content="#e6d2a2">
-<meta name="claude:search" content="A 3D wizard chess game with living pieces that walk across a torchlit stone hall and smash each other when captured. Pieces are carved stone statues that crack and shatter into rubble with sound. Play against the computer at five difficulty levels or against a friend, on the same device, by tapping or by typing moves like knight to f3. Fantasy battle chess on a marble board in a rune-lit hall, a sun court against a thorn court.">
+<meta name="claude:search" content="A 3D wizard chess game. Every piece is a robed wizard that casts spells across a torchlit stone hall. Captured pieces burn to embers, freeze and shatter, turn into toads, get pulled into a vortex or burst into birds of light. House duels with spell cards, or classic chess. Play the computer at five levels or a friend.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="fonts/im-fell-english-sc-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:,"><style>
@@ -88,7 +88,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:5px;font:400
 <fieldset id="fClock"><legend>Clock</legend><div class="seg" data-k="clock"></div></fieldset>
 <div class="row"><button class="go" id="startB">Start game</button><button type="button" id="contB" hidden>Continue game</button></div>
 <fieldset><legend>Settings</legend><div class="row" id="sets"></div></fieldset>
-<p class="fine">Grand statues made for this game. Small characters and hall by Kay Lousberg (KayKit). Music and sounds made for this game. Particles by Kenney. The packs are free CC0 from itch.io.</p></div></form></div>
+<p class="fine">Wizards made for this game. Hall by Kay Lousberg (KayKit). Music and sounds made for this game. Particles by Kenney. The packs are free CC0 from itch.io.</p></div></form></div>
 <div class="sheet" id="invite" hidden><div class="card"><h2 id="invT"></h2><p id="invP"></p><div id="invC"></div><input id="invL" readonly aria-label="Link to send"><p id="invN" role="status"></p><p id="invS" class="fine" hidden>To play live, tap Share at the top of the page in Claude, add your friend’s email, and have them sign in with it.</p><div class="row"><button class="go" id="shareB" hidden>Share</button><button class="go" id="copyB">Copy link</button><button id="invX">Close</button></div></div></div>
 <div class="sheet" id="rep" hidden><div class="card"><h2>Connection report</h2><pre id="repT" class="fine" style="margin:0;white-space:pre-wrap;user-select:text"></pre><button id="repX">Close</button></div></div>
 <div class="sheet" id="own" hidden><div class="card"><h2>This is your own invite</h2><p>Your friend should be the one to open it.</p><div class="row"><button class="go" id="ownK">Keep my side</button><button id="ownF">Play the other side</button></div></div></div>

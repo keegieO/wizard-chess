@@ -6,7 +6,7 @@ import {sfx,wake,mute,music,preload,track} from './sound.js';
 import {Duel,HOUSES,CLASSES,CARDS,STATS,CAP,QUIZ,cleanChar,statsOf,costFor,rival,seedOf,replay,packActs,readActs,cpuCard,houseFrom} from './duel.js';
 import {pic,crest,plan,SUIT,SNAME} from './art.js';
 const $=i=>document.getElementById(i),KEY='wizard-chess-v1',NAMES=['','Pawn','Knight','Bishop','Rook','Queen','King'],calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let cfg={mode:'cpu',level:1,side:'w',clock:0,badges:true,cine:!calm,grand:true,stone:true,fast:false,sound:true,music:true,turn:true,duel:true,ch:null,ch2:null};
+let cfg={mode:'cpu',level:1,side:'w',clock:0,badges:true,cine:!calm,fast:false,sound:true,music:true,turn:true,duel:true,ch:null,ch2:null};
 let g=new Chess(),moves=[],sans=[],took=[],me=0,sel=-1,busy=true,over=null,hint=null,clk=[0,0],S,started=false,run=0,viewSide=0;
 let sure=0,net=null,wire=null,friend=null,here=false,link='off'; // net: {code, c: my id, no: game number, resigned}; wire: live connection, if any; friend: their last live state
 let D=null,notes=[],pickd=null; // D: the house duel, if this is one; notes: cards cast before each move; pickd: the card in hand being aimed {k,a}
@@ -14,7 +14,7 @@ const legal=()=>D?D.free():g.legal(),duelling=()=>D||(net&&net.duel);
 const save=()=>{const j=JSON.stringify(state());for(const b of ['sessionStorage','localStorage'])try{self[b].setItem(KEY,j)}catch{}},state=()=>({cfg,moves,me,clk,over,started,net,duel:D?{chars:D.ch,seed:D.seed,acts:D.acts}:null});
 const say=t=>$('say').textContent=t;
 const icon=(p,dark)=>`<svg viewBox="0 0 45 45"><path fill-rule="evenodd" fill="${dark?'#c58ae0':'#fbeed3'}" d="${GLYPH[p]}"/></svg>`;
-const human=()=>!(net?.duel&&!D)&&(cfg.mode=='two'||g.s==me),sideName=s=>D?D.ch[s].name:cfg.grand?s?'Thorn Court':'Sun Court':s?'Skeletons':'Heroes';
+const human=()=>!(net?.duel&&!D)&&(cfg.mode=='two'||g.s==me),sideName=s=>D?D.ch[s].name:s?'Thorn Court':'Sun Court';
 
 // ---- thinking ----
 let W=null,wid=0;const pend=new Map();
@@ -30,7 +30,7 @@ function ui(){
   const V=[0,1,3,3,5,9,0],pts=[0,0];took.forEach(p=>pts[p>>3^1]+=V[p&7]);
   for(const [id,s] of [['pTop',viewSide^1],['pBot',viewSide]]){const e=$(id);e.classList.toggle('on',!over&&started&&g.s==s);const C=D?.ch[s];e.style.setProperty('--h',C?HOUSES[C.house].col:'transparent');e.querySelector('.face').hidden=!C;if(C){const u=S.portrait(C)+'';if(e.querySelector('.face img').src!=u)e.querySelector('.face img').src=u;e.querySelector('.face span').innerHTML=crest(C.house)}e.querySelector('small').textContent=C?HOUSES[C.house].name+', '+CLASSES[C.cls].name+(net?here?', here now':', away':''):'';if(C&&net&&s==me)e.querySelector('small').textContent=HOUSES[C.house].name+', '+CLASSES[C.cls].name;
     e.querySelector('.held').innerHTML=C&&(cfg.mode!='two'?s!=me:s!=g.s)?`<em title="Spell points">${D.pts[s]}</em>`+D.hand[s].map(k=>cfg.mode!='two'&&D.seen[me]?`<u title="${CARDS[k].name}" style="--c:${SUIT[CARDS[k].suit]}">${pic(k)}</u>`:'<u class="bk"></u>').join(''):'';
-    e.querySelector('b').textContent=D?C.name:cfg.mode!='two'?(s==me?'You':net?here?'Friend is here':'Friend':LEVELS[cfg.level].name)+', '+(cfg.grand?sideName(s):sideName(s).toLowerCase()):sideName(s);
+    e.querySelector('b').textContent=D?C.name:cfg.mode!='two'?(s==me?'You':net?here?'Friend is here':'Friend':LEVELS[cfg.level].name)+', '+sideName(s):sideName(s);
     const d=pts[s]-pts[s^1];e.querySelector('.took').innerHTML=took.filter(p=>p>>3!=s).sort((a,b)=>(b&7)-(a&7)).map(p=>icon(p&7,p>>3)).join('')+(d>0?`<i>+${d}</i>`:'');
     const t=e.querySelector('time');t.hidden=!cfg.clock;const c=Math.max(0,Math.ceil(clk[s]));t.textContent=(c/60|0)+':'+String(c%60).padStart(2,'0')}
   $('moves').innerHTML=sans.map((x,i)=>(i%2?'':`<em>${i/2+1}.</em>`)+(notes[i]||[]).map(n=>`<i>${n}</i>`).join('')+`<span>${x}</span>`).join('')+(notes[sans.length]||[]).map(n=>`<i>${n}</i>`).join('')||'No moves yet';$('moves').scrollLeft=1e6;
@@ -65,7 +65,7 @@ async function play(m){
   if(cfg.mode=='two'&&cfg.turn){await turnTo(g.s);if(r!=run)return}
   if(cfg.mode=='cpu'&&g.s!=me)cpuTurn(next)}
 const turnTo=s=>{viewSide=s;ui();return S.setSide(s)};
-function finish(res){const you=cfg.mode!='two';over={...res,text:res.win<0?'Draw':you?(res.win==me?'You win':'You lose'):sideName(res.win)+(D||cfg.grand?' wins':' win')};over.why=res.why}
+function finish(res){const you=cfg.mode!='two';over={...res,text:res.win<0?'Draw':you?(res.win==me?'You win':'You lose'):sideName(res.win)+' wins'};over.why=res.why}
 async function ending(r){save();status();ui();if(over.win>=0){(cfg.mode=='two'||over.win==me)?sfx.win():sfx.lose();if(over.why=='checkmate')await S.finale(over.win,g.k[over.win^1])}if(r!=run)return;
   $('over').querySelector('h2').textContent=over.text;const n=Math.ceil(moves.length/2);$('over').querySelector('p').textContent=(over.win<0?'It is a draw: '+over.why:'By '+over.why)+`, after ${n} ${n==1?'move':'moves'}.`;$('over').hidden=false;$('againB').focus()}
 function rebuildDuel(chars,seed,acts){run++;pend.clear();D=new Duel(chars,seed);D.seed=seed;g=D.g;moves=[];sans=[];notes=[];for(const x of acts){if(typeof x=='number'){if(!D.free().includes(x))break;const t=g.san(x);if(!D.play(x))break;moves.push(x);sans.push(t)}else{const id=x[0]=='a'?null:D.hand[g.s][+x.split('.')[0].slice(1)],s=g.s;if(!D.play(x))break;(notes[sans.length]??=[]).push(id?CARDS[id].name:CLASSES[D.ch[s].cls].ab)}}
@@ -100,11 +100,11 @@ $('cast').onsubmit=async e=>{e.preventDefault();wake();const i=$('spell'),t=i.va
 
 // ---- menu ----
 const OPT={duel:[[1,'House duel'],[0,'Classic chess']],mode:[['cpu','Computer'],['two','Same device'],['net','Friend online']],level:LEVELS.map((l,i)=>[i,l.name]),side:[['w','Light, first'],['b','Dark, second'],['r','Random']],clock:[[0,'None'],[3,'3 min'],[5,'5 min'],[10,'10 min']]};
-const SET={grand:'Grand statues',stone:'Stone look on small characters',cine:'Battle camera',badges:'Piece badges',fast:'Fast fights',sound:'Sound',music:'Music',turn:'Turn board for friend'};
+const SET={cine:'Battle camera',badges:'Piece badges',fast:'Fast fights',sound:'Sound',music:'Music',turn:'Turn board for friend'};
 function menuUI(){for(const k in OPT)document.querySelector(`[data-k=${k}]`).innerHTML=OPT[k].map(([v,t])=>`<label><input type="radio" id="${k}-${v}" name="${k}" value="${v}" ${+cfg[k]==v||cfg[k]===v?'checked':''}><span>${t}</span></label>`).join('');
   $('sets').className='seg';$('sets').innerHTML=Object.entries(SET).map(([k,t])=>`<label><input type="checkbox" id="set-${k}" data-s="${k}" ${cfg[k]?'checked':''}><span>${t}</span></label>`).join('');menuSync()}
 function menuSync(){$('wizB').hidden=!cfg.duel;$('duelN').textContent=cfg.duel?'Normal chess rules, plus a wizard for each side. Once a turn you can cast a card before you move.':'Just chess, with living pieces.';for(const [id,k] of [['w1','ch'],['w2','ch2']]){const e=$(id),c=cfg[k];e.hidden=k=='ch2'&&cfg.mode!='two';e.innerHTML=c?`<img alt="" src="${S?S.portrait(c):''}"><span class="cr">${crest(c.house)}</span><span><b></b><small>${HOUSES[c.house].name}, ${CLASSES[c.cls].name}</small></span><u>Change</u>`:`<span><b>${k=='ch'?'Make your wizard':'Make player two’s wizard'}</b><small>Pick a house, a subject and a look</small></span><u>Start</u>`;if(c)e.querySelector('b').textContent=c.name}$('netLive').hidden=!liveHere();$('netGo').hidden=liveHere();$('fSide').hidden=cfg.mode=='two'||(cfg.mode=='net'&&!liveHere());if(hosted())$('netFine').textContent='Your friend just opens the link. Moves show up live, no account needed.';$('fLevel').hidden=cfg.mode!='cpu';$('fClock').hidden=$('startB').hidden=cfg.mode=='net';$('netBox').hidden=cfg.mode!='net';$('note').textContent=LEVELS[cfg.level].note;$('contB').hidden=!started||!!over}
-let booted=false;const apply=()=>{mute(!cfg.sound);music(cfg.music);S?.setBadges(cfg.badges);S?.setCine(cfg.cine);S?.setStone(cfg.stone);if(S&&S.grand!=cfg.grand){S.setGrand(cfg.grand);if(booted){const o=over;D?rebuildDuel(D.ch,D.seed,D.acts):rebuild(moves);over=o;ui();marks();if(started&&!over&&$('menu').hidden)resume()}}S?.setSpeed(cfg.fast?1.9:1)};
+let booted=false;const apply=()=>{mute(!cfg.sound);music(cfg.music);S?.setBadges(cfg.badges);S?.setCine(cfg.cine);S?.setSpeed(cfg.fast?1.9:1)};
 let live=null; // choices in the menu only reach a running game once it starts
 $('setup').onchange=e=>{const i=e.target;if(i.dataset.s){cfg[i.dataset.s]=i.checked;if(live)live[i.dataset.s]=i.checked;apply()}else if(i.name=='duel')cfg.duel=i.value=='1';else cfg[i.name]=isNaN(i.value)?i.value:+i.value;sfx.tap();menuSync()};
 $('setup').onsubmit=e=>{e.preventDefault();wake();if(cfg.mode=='net')return $('codeI').value.trim()?join($('codeI').value):null;live=null;start()};
@@ -181,7 +181,7 @@ function resign(){if(!sure){sure=1;ui();setTimeout(()=>{sure=0;ui()},3000);retur
 let last=performance.now();setInterval(()=>{const n=performance.now(),d=(n-last)/1000;last=n;if(!cfg.clock||over||!started||!$('menu').hidden||!moves.length||(busy&&human()))return;if(busy&&S.info.jobs)return;if(net)return;clk[g.s]-=Math.min(d,1);if(clk[g.s]<=0){run++;finish({win:g.s^1,why:'time running out'});busy=false;ending(run)}ui()},250);
 
 // ---- making a wizard ----
-let mk=null;const LOOKS=['Scholar','Hooded','Knight','Wanderer'];
+let mk=null;const LOOKS=['Seer','Sorceress','Archmage','Apprentice'];
 function maker(slot){return new Promise(done=>{const c=cfg[slot]?JSON.parse(JSON.stringify(cfg[slot])):{name:'',house:'ember',cls:'charms',look:0,ex:[1,1,1,0]};mk={slot,c,done};sfx.page();$('mName').value=c.name;$('maker').hidden=false;drawMaker()})}
 function drawMaker(){const c=mk.c,s=statsOf(cleanChar(c)),left=3-c.ex.reduce((a,b)=>a+b),H=HOUSES[c.house];$('mPic').src=S.portrait(c);$('mPic').parentNode.style.setProperty('--h',H.col);
   $('mHouse').innerHTML=Object.entries(HOUSES).map(([k,h])=>`<label><input type="radio" name="mh" value="${k}" ${c.house==k?'checked':''}><span class="ho" style="--h:${h.col}">${crest(k)}<b>${h.name}</b></span></label>`).join('');$('mLine').textContent=`${H.line} ${H.like}`;

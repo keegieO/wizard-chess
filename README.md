@@ -1,6 +1,6 @@
 # Wizard chess
 
-Living stone chess in the browser. Play the computer at five levels, a friend on the same device, or a friend anywhere with an invite link.
+Chess in the browser where every piece is a wizard, and captured ones burn, freeze, turn into toads or burst into birds. Play the computer at five levels, a friend on the same device, or a friend anywhere with an invite link.
 
 Two ways to play:
 
@@ -35,10 +35,10 @@ If a game won't connect, the browser console shows relay errors.
 | `engine.js`, `worker.js` | Chess rules and the computer player |
 | `duel.js` | Houses, subjects, cards and the duel rules |
 | `art.js` | Crests, card pictures and the castle map |
-| `scene.js` | The 3D hall, statues, fights and camera |
+| `scene.js` | The 3D hall, wizards, spells and camera |
 | `sound.js`, `sfx/` | Music and sound effects |
 | `net.js` | Live play |
-| `assets/` | Statues, characters, hall, textures |
+| `assets/` | Wizards, hall, textures |
 | `fonts/` | Page fonts |
 | `vendor/` | three.js and MQTT.js |
 
