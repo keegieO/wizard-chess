@@ -121,11 +121,11 @@ export class Chess{
 const MATE=30000,TS=1<<18,tk1=new Int32Array(TS),tk2=new Int32Array(TS),tm=new Int32Array(TS),tv=new Int16Array(TS),td=new Int8Array(TS),tf=new Int8Array(TS);
 const BOOK=['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 d6','e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7','e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6','d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O','d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O','d4 Nf6 c4 e6 Nc3 Bb4 e3 O-O Bd3 d5','c4 e5 Nc3 Nf6 Nf3 Nc6 g3 d5 cxd5 Nxd5','Nf3 d5 g3 Nf6 Bg2 e6 O-O Be7 d4 O-O'].map(l=>l.split(' '));
 export const LEVELS=[
- {name:'Apprentice',note:'Blunders often. Good for learning the moves.',depth:1,noise:170,wild:.25},
- {name:'Adept',note:'Sees simple threats and still slips up.',depth:2,noise:70,wild:.05},
- {name:'Conjurer',note:'A solid casual player.',depth:3,noise:22,wild:0},
- {name:'Archmage',note:'Punishes loose pieces. Thinks about a second.',ms:900},
- {name:'Grandmage',note:'The strongest. Takes up to four seconds a move.',ms:4000}];
+ {name:'Easy',note:'Blunders often. Good for learning the moves.',depth:1,noise:170,wild:.25},
+ {name:'Normal',note:'Sees simple threats and still slips up.',depth:2,noise:70,wild:.05},
+ {name:'Hard',note:'A solid casual player.',depth:3,noise:22,wild:0},
+ {name:'Very hard',note:'Punishes loose pieces. Thinks about a second.',ms:900},
+ {name:'Master',note:'The strongest. Takes up to four seconds a move.',ms:4000}];
 export function think(g,level,history=[],only=null){ // only: the moves spells allow right now
   const L=LEVELS[level],allow=only&&new Set(only),root=only||g.legal();if(!root.length)return 0;
   if(level>1&&history.length<10){const c=BOOK.filter(l=>l.length>history.length&&history.every((s,i)=>l[i]==s));

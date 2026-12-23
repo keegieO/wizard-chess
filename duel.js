@@ -58,7 +58,8 @@ export class Duel{
   bonus(s,id){const c=CARDS[id],i=c?c.suit:3;return prof(this.ch[s].lv)+(this.st[s][i]>>1)+(this.ch[s].wood=='yew'?2:0)-(this.ch[s^1].wood=='rowan'?2:0)}
   dc(a){return a.length?DC[this.g.b[a[0]]&7]:10}
   roll(s,id,a){const r=rng(this.seed^Math.imul(this.acts.length+1,2654435761)),w=this.ch[s].wood,x=1+(r()*20|0),y=1+(r()*20|0),adv=w=='ebony'&&this.rolls[s]<2,n=Math.max(w=='oak'?5:1,adv?Math.max(x,y):x),b=this.bonus(s,id),dc=this.dc(a),crit=n>=(w=='thornw'?18:20);this.rolls[s]++;return{n,b,dc,crit,adv,hit:crit||n>1&&n+b>=dc}}
-  chance(s,id,a){return Math.max(.05,Math.min(.95,(21-this.dc(a)+this.bonus(s,id))/20))}
+  odds(s,id,dc){const w=this.ch[s].wood,b=this.bonus(s,id),ok=n=>n>=(w=='thornw'?18:20)||n>1&&n+b>=dc;let h=0;for(let x=1;x<=20;x++)h+=ok(Math.max(w=='oak'?5:1,x));h/=20;return w=='ebony'&&this.rolls[s]<2?1-(1-h)**2:h}
+  chance(s,id,a){return this.odds(s,id,this.dc(a))}
   begin(){const s=this.g.s;this.did=false;if(this.turns[s]++){if(this.turns[s]%2)this.pts[s]=Math.min(CAP,this.pts[s]+1);if(this.turns[s]%4==0)this.draw(s)}}
   draw(s){const D=this.deck[s],H=this.hand[s];if(H.length<HAND&&D.length)H.push(D.splice(Math.max(0,D.findIndex(c=>!H.includes(c))),1)[0])}
   held(q,k){return this.fx.some(f=>f.q==q&&f.k==k)}
@@ -78,7 +79,7 @@ export class Duel{
       case'swap':{const p=b[a[0]];b[a[0]]=b[a[1]];b[a[1]]=p;for(const x of this.fx)x.q=x.q==a[0]?a[1]:x.q==a[1]?a[0]:x.q;out.push(['swap',a[0],a[1]]);break}
       case'frost':hold('frost',a[0],s^1,1);break;case'runes':hold('frost',a[0],s^1,2);break;case'ward':hold('ward',a[0],s^1,1);break;case'duel':hold('ward',a[0],s^1,3);break;
       case'shove':mv(a[0],a[0]+d);break;case'lure':mv(a[0],a[0]-d);break;case'topple':this.dead[s^1].push(1);b[a[0]]=0;this.fx=this.fx.filter(x=>x.q!=a[0]);out.push(['break',a[0]]);break;
-      case'purse':{const h=this.hand[s^1];if(h.length)this.hand[s].push(h.splice((this.acts.length*7+3)%h.length,1)[0]);else this.draw(s);break}
+      case'purse':{const h=this.hand[s^1]=[...this.hand[s^1]];if(h.length)this.hand[s]=[...this.hand[s],h.splice((this.acts.length*7+3)%h.length,1)[0]];else this.draw(s);break}
       case'charms':this.pts[s]=Math.min(CAP,this.pts[s]+3);break;case'trans':b[a[0]]=2+s*8;out.push(['new',a[0]]);break;
       case'potions':{const D=this.dead[s],i=D.includes(2)?D.indexOf(2):D.indexOf(3);put(D.splice(i,1)[0],a[0]);break}case'stars':this.draw(s);this.draw(s);this.seen[s]=true}
     return out}
@@ -92,7 +93,7 @@ export class Duel{
     if(k!='a'&&this.hand[s][k]=='purse'&&!this.hand[s^1].length&&!this.deck[s].length)return false;return c.t?this.aims(k,[]).length>0:true}
   // legal targets for the next pick; a target is only offered if finishing the spell leaves a legal board
   aims(k,a){const s=this.g.s,c=this.spec(k),T=c.t||[];if(a.length>=T.length)return[];return this.want(T[a.length],s,a).filter(q=>{const b=[...a,q];return b.length<T.length?this.aims(k,b).length>0:this.test(k,b)})}
-  test(k,a){const z=this.save(),s=this.g.s,id=k=='a'?this.ch[s].cls:this.hand[s][k];if(k!='a')this.hand[s].splice(k,1);this.effect(id,a,s);this.tidy();const ok=this.okBoard();this.back(z);return ok}
+  test(k,a){const z=this.save(),s=this.g.s,id=k=='a'?this.ch[s].cls:this.hand[s][k];if(k!='a')this.hand[s]=this.hand[s].filter((_,i)=>i!=k);this.effect(id,a,s);this.tidy();const ok=this.okBoard();this.back(z);return ok}
   cast(k,a=[]){const s=this.g.s;if(!this.can(k))return null;const T=this.spec(k).t||[];if(a.length!=T.length)return null;for(let i=0;i<a.length;i++)if(!this.aims(k,a.slice(0,i)).includes(a[i]))return null;
     const id=k=='a'?this.ch[s].cls:this.hand[s][k];const paid=k=='a'?0:this.cost(s,k);if(k=='a')this.used[s]=true;else{this.pts[s]-=paid;this.silk[s]=false;this.hand[s].splice(k,1);this.did=true}
     const roll=ATK.has(id)&&!this.sim?this.roll(s,id,a):null,out=!roll||roll.hit?this.effect(id,a,s):[];if(roll?.crit)this.pts[s]=Math.min(CAP,this.pts[s]+Math.max(1,paid));if(roll&&!roll.hit&&this.ch[s].wood=='willow')this.pts[s]=Math.min(CAP,this.pts[s]+1);this.tidy();this.acts.push([k=='a'?k:'c'+k,...a].join('.'));return{id,ability:k=='a',side:s,roll,out,at:a,name:k=='a'?CLASSES[id].ab:CARDS[id].name}}

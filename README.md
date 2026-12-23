@@ -2,8 +2,9 @@
 
 Chess in the browser where every piece is a wizard, and captured ones burn, freeze, turn into toads or burst into birds. Play the computer at five levels, a friend on the same device, or a friend anywhere with an invite link.
 
-Two ways to play:
+Three ways to play:
 
+- **Story**: eight games that tell the story of Tollmere Castle.
 - **House duel**: chess with a wizard for each side. Pick a house, a wand (wood and core), a best subject and your strengths. Once a turn you can cast a card before you move; spells aimed at your rival roll a d20. Wins earn XP and levels.
 - **Classic chess**: just chess.
 
@@ -34,6 +35,7 @@ If a game won't connect, the browser console shows relay errors.
 | `game.js` | Turns, menus, typed moves, invites, clocks, saving |
 | `engine.js`, `worker.js` | Chess rules and the computer player |
 | `duel.js` | Houses, subjects, cards and the duel rules |
+| `lore.js` | The story, the lore book and what each piece is |
 | `art.js` | Crests, card pictures and the castle map |
 | `scene.js` | The 3D hall, wizards, spells and camera |
 | `sound.js`, `sfx/` | Music and sound effects |
