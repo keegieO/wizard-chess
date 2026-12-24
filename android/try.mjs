@@ -1,15 +1,15 @@
 // Drives the page inside the app through its debugging port (test builds only).
 import {execSync} from 'node:child_process';import {writeFileSync} from 'node:fs';
-const wait=s=>new Promise(r=>setTimeout(r,s*1000)),shot=n=>writeFileSync(`shots/${n}.png`,execSync('adb exec-out screencap -p',{maxBuffer:4e7})),key=k=>execSync('adb shell input keyevent '+k);
+const wait=s=>new Promise(r=>setTimeout(r,s*1000)),shot=n=>{try{writeFileSync(`shots/${n}.png`,execSync('adb exec-out screencap -p',{maxBuffer:4e7,timeout:40e3}))}catch{console.log('no picture',n)}},key=k=>execSync('adb shell input keyevent '+k);
 let t;for(let i=0;i<20&&!t;i++){try{t=(await (await fetch('http://127.0.0.1:9222/json')).json())[0]}catch{}if(!t)await wait(3)}
 const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let n=0;const w=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);w.get(m.id)?.(m.result);w.delete(m.id)};
-const js=x=>new Promise(r=>{w.set(++n,m=>r(m?.result?.value??m?.exceptionDetails?.text));ws.send(JSON.stringify({id:n,method:'Runtime.evaluate',params:{expression:x,returnByValue:true,awaitPromise:true}}))});
-let ok=false;for(let i=0;i<60&&!ok;i++){ok=await js('!!self.wizardChess&&!document.querySelector("#opts").hidden');if(!ok)await wait(4)}
-console.log('game loaded:',ok,'|',await js('navigator.userAgent'));if(!ok)process.exit(1);
+const js=x=>new Promise(r=>{setTimeout(()=>r('no answer'),45e3);w.set(++n,m=>r(m?.result?.value??m?.exceptionDetails?.text));ws.send(JSON.stringify({id:n,method:'Runtime.evaluate',params:{expression:x,returnByValue:true,awaitPromise:true}}))});
+let ok=false;for(let i=0;i<60&&ok!==true;i++){ok=await js('!!self.wizardChess&&!document.querySelector("#opts").hidden');if(ok!==true)await wait(4)}
+console.log('game loaded:',ok,'|',await js('navigator.userAgent'));if(ok!==true)process.exit(1);
 console.log('web app parts:',await js('JSON.stringify({bridge:typeof WizardApp,size:[innerWidth,innerHeight],vibrate:!!navigator.vibrate})'));shot('2-castle');
 await js(`document.querySelector('[data-go=hall]').click()`);await wait(1);await js(`document.querySelector('#kind-plain').click();document.querySelector('#startB').click()`);await wait(25);shot('3-game');
 await js(`wizardChess.play('e4');0`);let mv='';for(let i=0;i<25;i++){await wait(4);mv=await js(`document.querySelector('#moves').innerText.replace(/\\n/g,' ')`);if((mv.match(/[a-h][1-8]/g)||[]).length>1)break}
 console.log('moves:',mv);const played=(mv.match(/[a-h][1-8]/g)||[]).length>1;
 execSync('adb shell settings put system accelerometer_rotation 0 && adb shell settings put system user_rotation 1');await wait(12);shot('4-sideways');console.log('sideways:',await js('innerWidth+"x"+innerHeight'));execSync('adb shell settings put system user_rotation 0');await wait(5);
 key(4);await wait(3);const menu=await js('!document.querySelector("#menu").hidden');console.log('back opens the menu:',menu);shot('5-back');
-process.exit(played&&menu?0:1);
+process.exit(played&&menu===true?0:1);
