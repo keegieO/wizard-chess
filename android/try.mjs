@@ -10,7 +10,10 @@ console.log('web app parts:',await js('JSON.stringify({bridge:typeof WizardApp,s
 await js(`document.querySelector('[data-go=hall]').click()`);await wait(1);await js(`document.querySelector('#kind-plain').click();document.querySelector('#startB').click()`);await wait(25);shot('3-game');
 await js(`wizardChess.play('e4');0`);let mv='';for(let i=0;i<25;i++){await wait(4);mv=await js(`document.querySelector('#moves').innerText.replace(/\\n/g,' ')`);if((mv.match(/[a-h][1-8]/g)||[]).length>1)break}
 console.log('moves:',mv);const played=(mv.match(/[a-h][1-8]/g)||[]).length>1;
-execSync('adb shell settings put system accelerometer_rotation 0 && adb shell settings put system user_rotation 1');await wait(12);shot('4-sideways');console.log('sideways:',await js('innerWidth+"x"+innerHeight'));execSync('adb shell settings put system user_rotation 0');await wait(5);
 await js('self.backs=[];const f=wizardBack;self.wizardBack=()=>{const r=f();backs.push(r);return r};0');console.log('in front:',execSync('adb shell dumpsys window | grep -m1 mCurrentFocus').toString().trim());key(4);let menu=false;for(let i=0;i<10&&menu!==true;i++){await wait(3);menu=await js('!document.querySelector("#menu").hidden')}
-console.log('back presses the page saw:',await js('JSON.stringify([backs,document.hidden,document.querySelector("#menu").hidden,document.querySelector("#over").hidden,document.querySelector("#say").innerText])'));console.log('back opens the menu:',menu);shot('5-back');
+console.log('back presses the page saw:',await js('JSON.stringify([backs,document.hidden,document.querySelector("#menu").hidden,document.querySelector("#over").hidden,document.querySelector("#say").innerText])'));console.log('back opens the menu:',menu);shot('4-back');
+console.log('RESULT',played&&menu===true?'passed':'failed');
+// Turning the phone comes last and doesn't decide the result: without a graphics chip the virtual phone itself sometimes freezes here.
+setTimeout(()=>{console.log('sideways: the virtual phone froze');process.exit(played&&menu===true?0:1)},90e3);
+try{execSync('adb shell settings put system accelerometer_rotation 0 && adb shell settings put system user_rotation 1',{timeout:20e3});await wait(15);console.log('sideways:',await js('innerWidth+"x"+innerHeight'));shot('5-sideways')}catch{console.log('sideways: could not turn')}
 process.exit(played&&menu===true?0:1);

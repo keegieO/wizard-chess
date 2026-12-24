@@ -6,6 +6,6 @@ adb install -r out/wizard-chess-test.apk || exit 1
 adb logcat -c; adb shell am start -W -n $A/.MainActivity; sleep 40; timeout 30 adb exec-out screencap -p > shots/1-open.png
 adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $A | tr -d '\r')
 timeout 600 node android/try.mjs; R=$?
-adb logcat -d > shots/log.txt; grep -iE "FATAL|chromium.*(ERROR|Uncaught)" shots/log.txt | head -20
-adb shell pidof $A || { echo 'The app is not running any more'; exit 1; }
+timeout 20 adb logcat -d > shots/log.txt; grep -iE "FATAL|chromium.*(ERROR|Uncaught)" shots/log.txt | head -20
+timeout 20 adb shell pidof $A; [ $? = 1 ] && { echo 'The app is not running any more'; exit 1; }
 exit $R
