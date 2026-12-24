@@ -28,11 +28,17 @@ jobs:
       - run: |
           mkdir out && cp android/app/build/outputs/bundle/release/app-release.aab "out/wizard-chess$([ -z "$KEY_FILE" ] && echo -unsigned).aab"
           cp android/app/build/outputs/apk/debug/app-debug.apk out/wizard-chess-test.apk; ls -la out
+      - name: Put the files on the Releases page
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete android --yes --cleanup-tag 2>/dev/null || true
+          gh release create android out/* --title "Android app 1.0.$VERSION_CODE" --notes "The .aab file is for Google Play. The .apk is for trying the game on an Android phone. Steps are in android/PLAY-STORE.md."
       - name: Open the app on a test phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@v2 # the virtual phone sometimes hangs, so it gets a time limit
+        timeout-minutes: 14
         with:
           api-level: 35
           target: google_apis
@@ -43,8 +49,3 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-phone, path: shots }
-      - name: Put the files on the Releases page
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          gh release delete android --yes --cleanup-tag 2>/dev/null || true
-          gh release create android out/* --title "Android app 1.0.$VERSION_CODE" --notes "The .aab file is for Google Play. The .apk is for trying the game on an Android phone. Steps are in android/PLAY-STORE.md."

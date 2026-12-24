@@ -61,7 +61,7 @@ Pictures: `icon-512.png`, `feature-1024x500.png` and the five screenshots.
 
 ## Updates
 
-Every push to `main` builds a new app with a higher version number. The files show up on the repo's **Releases** page after about ten minutes, once the app has opened and played a move on a test phone.
+Every push to `main` builds a new app with a higher version number. The files show up on the repo's **Releases** page after a couple of minutes. GitHub then opens the app on a virtual Android phone and plays a move. If that check shows a red cross, look at why before you upload. The virtual phone also hangs now and then, and running it again usually clears it.
 
 To have those builds signed and ready to upload, add your key once: repo **Settings > Secrets and variables > Actions > New repository secret**. Name it `ANDROID_KEY` and paste in everything from `ANDROID_KEY.txt`. Without it, the file is called `wizard-chess-unsigned.aab` and Google Play won't take it.
 
