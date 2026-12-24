@@ -21,6 +21,12 @@ Progress is saved in the browser on that device.
 
 Every push to `main` updates the site.
 
+## On a phone
+
+It works in any phone browser, upright or sideways. On an iPhone, open the site in Safari and use Share > Add to Home Screen to get it as an app.
+
+The `android/` folder is the Android app, built by GitHub after every push. [How to put it on Google Play](android/PLAY-STORE.md).
+
 ## Run it on your computer
 
     npx serve -l 3000
