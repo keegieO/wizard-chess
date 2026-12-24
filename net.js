@@ -7,9 +7,10 @@ function meta(n){return document.querySelector(`meta[name="wizard-${n}"]`)?.cont
 // Claude puts everyone on a publicly shared page in a room alone, so the public copy plays by link and only the invite-only copy goes live.
 export function liveHere(){return hosted()||meta('live')=='on'}
 export function hosted(){return !self.claude&&!/claude|anthropic/.test(location.hostname)}
-const A='0123456789abcdefghjkmnpqrstvwxyz';let HOME=hosted()?location.origin+location.pathname:(meta('home')||'https://claude.ai/artifact/F6NwFft3QhxACmRNojzBs6');
+const A='0123456789abcdefghjkmnpqrstvwxyz';const app=self.WizardApp;let HOME=app?app.home():hosted()?location.origin+location.pathname:(meta('home')||'https://claude.ai/artifact/F6NwFft3QhxACmRNojzBs6');
 // When the game is served by wizard-chess.mjs, that program carries the moves and knows the address a friend can open.
-const local=hosted()?fetch('relay/info').then(r=>r.ok?r.json():null).then(j=>j&&j.base?(HOME=j.base+'/',j):null).catch(()=>null):Promise.resolve(null);
+export const home=()=>HOME;
+const local=hosted()&&!app?fetch('relay/info').then(r=>r.ok?r.json():null).then(j=>j&&j.base?(HOME=j.base+'/',j):null).catch(()=>null):Promise.resolve(null);
 export const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>A[x&31]).join('');
 const check=s=>{let h=7;for(const c of s)h=(h*33+c.charCodeAt(0))>>>0;return A[h&31]+A[h>>>5&31]};
 export function pack(moves,gid,resigned){const g=new Chess(),st=[];for(const m of moves){const l=g.legal();st.push([l.indexOf(m),l.length+1]);g.make(m)}

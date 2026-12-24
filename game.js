@@ -1,14 +1,14 @@
 // Page logic: turns, menus, typed orders, clocks, saving.
 import {Chess,LEVELS,think,mFrom,mTo,mPromo,mFlag,sqName,sqOf} from './engine.js';
 import {createScene,GLYPH} from './scene.js';
-import {pack,unpack,readCode,linkFor,linkForDuel,connect,rid,hosted,liveHere,trace} from './net.js';
+import {home,pack,unpack,readCode,linkFor,linkForDuel,connect,rid,hosted,liveHere,trace} from './net.js';
 import {sfx,wake,levels,loudness,preload,track} from './sound.js';
 import {Duel,HOUSES,CLASSES,CARDS,STATS,CAP,QUIZ,cleanChar,statsOf,costFor,rival,seedOf,replay,packActs,readActs,cpuCard,houseFrom,WOODS,CORES,levelOf,RANK,XP,pointsFor,wandLen,feel,needsRoll,DC} from './duel.js';
 import {STORY,BOOK,AFTER,PIECE,FLAVOR} from './lore.js';
 import {wandPic,pic,crest,plan,SUIT,SNAME,coin} from './art.js';
 import {TRIALS,LEARN,PLACES,BOARDS,CUPS,ROUND,newCup,cupFoe,cupWin,CELLS,BOONS,cellFoe,offer,nightOpt,FEATS,FEAT_PAY,fresh,known} from './castle.js';
 const $=i=>document.getElementById(i),KEY='wizard-chess-v1',NAMES=['','Pawn','Knight','Bishop','Rook','Queen','King'],calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let cfg={mode:'cpu',level:1,side:'w',clock:0,badges:true,cine:!calm,fast:false,sound:true,vol:{m:.5,f:.8,a:.5},turn:true,duel:true,ch:null,ch2:null,xp:0,kind:'story',at:0,tale:0,fails:0,tips:[]};
+let cfg={mode:'cpu',level:1,side:'w',clock:0,badges:true,cine:!calm,fast:false,sound:true,vol:{m:.5,f:.8,a:.5},turn:true,buzz:true,duel:true,ch:null,ch2:null,xp:0,kind:'story',at:0,tale:0,fails:0,tips:[]};
 let g=new Chess(),moves=[],sans=[],took=[],me=0,sel=-1,busy=true,over=null,hint=null,clk=[0,0],S,started=false,run=0,viewSide=0;
 let sure=0,net=null,wire=null,friend=null,here=false,link='off'; // net: {code, c: my id, no: game number, resigned}; wire: live connection, if any; friend: their last live state
 let D=null,notes=[],pickd=null; // D: the house duel, if this is one; notes: cards cast before each move; pickd: the card in hand being aimed {k,a}
@@ -25,6 +25,8 @@ const icon=(p,dark)=>`<svg viewBox="0 0 45 45"><path fill-rule="evenodd" fill="$
 const human=()=>!(net?.duel&&!D)&&(cfg.mode=='two'||g.s==me),sideName=s=>D?D.ch[s].name:s?'Thorn Court':'Sun Court';
 
 // ---- thinking ----
+// a short buzz on phones that have it
+const buzz=p=>{if(cfg.buzz!==false&&navigator.vibrate&&navigator.userActivation?.hasBeenActive!==false)try{navigator.vibrate(p)}catch{}},APP=self.WizardApp;
 let W=null,wid=0;const pend=new Map();
 try{W=new Worker('./worker.js',{type:'module'});W.onmessage=({data})=>{pend.get(data.id)?.(data.move);pend.delete(data.id)};W.onerror=()=>{W=null;for(const [id,f] of pend){pend.delete(id);f(null)}}}catch{W=null}
 const duelMsg=()=>({chars:D.ch,seed:D.seed,acts:D.acts,opt:D.opt}),dice=id=>needsRoll(id)&&!D.opt.sure;
@@ -59,7 +61,7 @@ const drop=()=>{pickd=null;hand();marks();if(!busy)status()};
 $('aimX').onclick=()=>{sfx.tap();drop()};$('aimC').onclick=()=>{const p=pickd;pickd=null;cast(p.k,[])};
 async function cast(k,a){const r=run,ev=D.cast(k,a);if(!ev)return false;ev.fx=D.fx.map(x=>({...x}));pickd=null;sel=-1;hint=null;busy=true;(notes[sans.length]??=[]).push(ev.name);took=D.dead.flatMap((l,s)=>l.map(t=>t+s*8));tell();save();S.marks({});ui();say(`${D.ch[ev.side].name} casts ${ev.name}`+(ev.at.length?` on ${sqName(ev.at.at(-1))}`:''));
   if(ev.side==me&&cfg.mode!='two'&&ev.roll?.crit)ev.crit=true;if(ev.roll){const q=ev.roll;ev.onRoll=()=>{if(r==run)say(`Rolled ${q.n}, plus ${q.b} is ${q.n+q.b}. Needed ${q.dc}. `+(q.crit?'Critical hit!':q.n==1?'A 1 always misses.':q.hit?'It hits.':'It misses.'))};if(!q.hit)notes[sans.length][notes[sans.length].length-1]+=' (missed)'}
-  await S.cast(ev,g.b);if(r!=run)return false;S.calm();if(ev.crit)feat('crit');busy=false;const res=D.result();ui();marks();status();if(res){finish(res);ending(r);return false}if(net)pump();return true}
+  await S.cast(ev,g.b);if(r!=run)return false;S.calm();if(ev.crit)feat('crit');buzz(ev.roll&&!ev.roll.hit?12:28);busy=false;const res=D.result();ui();marks();status();if(res){finish(res);ending(r);return false}if(net)pump();return true}
 async function cpuTurn(next){const r=run;busy=true;ui();if(trial())return trialReply();if(D){const c=await ponderCard(level());if(r!=run||over)return;if(c){await S.wait(.3);if(r!=run)return;const ok=await cast(...c);if(r!=run||!ok)return;busy=true;ui();status();await S.wait(.25)}}
   const [m]=await Promise.all([next||ponder(level()),S.wait(.35)]);if(r==run&&!over)play(m)}
 async function play(m){
@@ -70,7 +72,7 @@ async function play(m){
   if(cap&&s==me&&!trial()&&cfg.mode!='two'){if((cap&7)==5&&(p&7)==1)feat('pawnq')}if(mPromo(m)&&s==me&&!trial()&&cfg.mode!='two')feat('promo');
   const next=!D&&!res&&cfg.mode=='cpu'&&g.s!=me?ponder(level()):null;
   await S.move({from:f,to:t,cap,capAt,castle:fl&8?(t>f?[t+1,t-1]:[t-2,t+1]):null,promo:mPromo(m)?g.b[t]:0});if(r!=run)return;S.calm();
-  busy=false;if(g.inCheck()&&!res)sfx.check();ui();marks();status();
+  busy=false;if(g.inCheck()&&!res){sfx.check();buzz([40,50,40])}else if(cap)buzz(35);ui();marks();status();
   if(res)return ending(r);
   if(net)return pump();
   if(cfg.mode=='two'&&cfg.turn){await turnTo(g.s);if(r!=run)return}
@@ -96,7 +98,7 @@ function undo(){if(net||bout())return resign();if(trial())return start();if(!mov
 function askPromo(ms){return new Promise(r=>{const b=$('promo').querySelector('.row');b.innerHTML=[5,4,3,2].map(p=>`<button data-p="${p}">${icon(p,g.s)}${NAMES[p]}</button>`).join('');$('promo').hidden=false;b.firstChild.focus();b.onclick=e=>{const k=e.target.closest('button');if(k){$('promo').hidden=true;r(ms.find(m=>mPromo(m)==k.dataset.p))}}})}
 async function tap(q){if(over||busy||!started)return;if(!human())return;if(pickd){const {k,a}=pickd;if(!D.can(k)||!D.aims(k,a).includes(q))return drop();a.push(q);sfx.select();if(a.length<(D.spec(k).t||[]).length){hand();return marks()}pickd=null;return cast(k,a)}const own=g.b[q]&&g.b[q]>>3==g.s;
   if(sel>=0&&!own){const ms=legal().filter(m=>mFrom(m)==sel&&mTo(m)==q);if(ms.length)return play(ms.length>1?await askPromo(ms):ms[0]);sel=-1;marks();return status()}
-  if(own){sel=sel==q?-1:q;hint=null;sfx.select();marks();if(sel>=0)say(legal().some(m=>mFrom(m)==q)?`${PIECE[g.b[q]&7].n} (${PIECE[g.b[q]&7].c}). ${PIECE[g.b[q]&7].how.split('. ')[0].replace(/\.$/,'')}.`:D?.held(q,'frost')?`That ${NAMES[g.b[q]&7].toLowerCase()} is frozen this turn`:`That ${NAMES[g.b[q]&7].toLowerCase()} has no legal move`);else status()}}
+  if(own){sel=sel==q?-1:q;hint=null;sfx.select();buzz(8);marks();if(sel>=0)say(legal().some(m=>mFrom(m)==q)?`${PIECE[g.b[q]&7].n} (${PIECE[g.b[q]&7].c}). ${PIECE[g.b[q]&7].how.split('. ')[0].replace(/\.$/,'')}.`:D?.held(q,'frost')?`That ${NAMES[g.b[q]&7].toLowerCase()} is frozen this turn`:`That ${NAMES[g.b[q]&7].toLowerCase()} has no legal move`);else status()}}
 
 // ---- typed orders: "knight to f3", "Nf3", "bishop takes c6", "castle", "e2 e4", "pawn to e8 queen" ----
 function parse(t){t=t.trim();const L=legal(),bare=x=>x.replace(/[+#=x!?\s-]/g,''),ex=L.filter(m=>{const s=bare(g.san(m)),u=bare(t);return s==u||(u.toLowerCase()==s.toLowerCase()&&!/^b/i.test(u))});if(ex.length==1)return ex;
@@ -113,7 +115,7 @@ $('cast').onsubmit=async e=>{e.preventDefault();wake();const i=$('spell'),t=i.va
 
 // ---- menu ----
 const OPT={kind:[['duel','House duel'],['plain','Classic chess']],mode:[['cpu','Computer'],['two','Same device'],['net','Friend online']],level:LEVELS.map((l,i)=>[i,l.name]),side:[['w','Light, goes first'],['b','Dark, goes second'],['r','Random']],clock:[[0,'None'],[3,'3 min'],[5,'5 min'],[10,'10 min']]};
-const SET={cine:'Battle camera',badges:'Piece badges',fast:'Fast fights',turn:'Turn board for friend'};
+const SET={cine:'Battle camera',badges:'Piece badges',fast:'Fast fights',turn:'Turn board for friend',...(navigator.vibrate&&matchMedia('(pointer:coarse)').matches?{buzz:'Vibration'}:{})};
 function menuUI(){if(cfg.kind!='duel'&&cfg.kind!='plain')cfg.mode='cpu';for(const k in OPT)document.querySelector(`[data-k=${k}]`).innerHTML=OPT[k].map(([v,t])=>`<label><input type="radio" id="${k}-${v}" name="${k}" value="${v}" ${+cfg[k]==v||cfg[k]===v?'checked':''}><span>${t}</span></label>`).join('');
   $('sets').className='seg';$('sets').innerHTML=Object.entries(SET).map(([k,t])=>`<label><input type="checkbox" id="set-${k}" data-s="${k}" ${cfg[k]?'checked':''}><span>${t}</span></label>`).join('');menuSync()}
 function menuSync(){drawRoom();$('wizB').hidden=!(room=='map'||room=='story'||room=='hall'&&cfg.duel);const T=room=='story';$('fKind').hidden=T;$('duelN').textContent=cfg.duel?'Chess, plus a wizard on each side. You can cast one spell before each move.':'Just chess, with living pieces. No spells, no dice.';$('taleB').hidden=!T;$('fOpp').hidden=T;if(T)taleList();for(const [id,k] of [['w1','ch'],['w2','ch2']]){const e=$(id),c=cfg[k];e.hidden=k=='ch2'&&cfg.mode!='two';e.innerHTML=c?`<img alt="" src="${S?S.portrait(c):''}"><span class="cr">${crest(c.house)}</span><span><b></b><small>${HOUSES[c.house].name}, level ${k=='ch'?levelOf(cfg.xp):c.lv}<br>${WOODS[c.wood].name} and ${CORES[c.core].name.toLowerCase()} wand</small></span><u>Change</u>`:`<span><b>${k=='ch'?'Make your wizard':'Make player two’s wizard'}</b><small>Pick a house, a wand and a look</small></span><u>Start</u>`;if(c)e.querySelector('b').textContent=c.name}$('netLive').hidden=!liveHere();$('netGo').hidden=liveHere();$('fSide').hidden=T||cfg.mode=='two'||(cfg.mode=='net'&&!liveHere());if(hosted())$('netFine').textContent='Your friend just opens the link. Moves show up live, no account needed.';$('fLevel').hidden=T||cfg.mode!='cpu';$('fClock').hidden=T||cfg.mode=='net';$('startB').hidden=cfg.mode=='net';$('startB').textContent=T?`Play chapter ${cfg.tale+1}`:'Start game';$('netBox').hidden=cfg.mode!='net';$('note').textContent=LEVELS[cfg.level].note;$('contB').hidden=!started||!!over}
@@ -151,10 +153,10 @@ function pumpDuel(){if(friend.no>net.no){net.no=friend.no;net.resigned=false;net
   else if(friend.k[0]=='x'){finish({win:me,why:'resignation'});ending(run)}}
 function invite(){if(!net)return;$('invT').textContent='Invite your friend';
   $('invP').textContent='Send the link or the code. Your friend joins once, and every move shows up live on both screens.';
-  $('invC').textContent=net.code;$('invL').value=net.duel?linkForDuel({code:net.code,side:me,no:net.no,ch:net.ch}):linkFor({code:net.code,side:me,no:net.no,pack:pack(moves,'000',net.resigned)});$('copyB').textContent='Copy link';$('invite').hidden=false;$('copyB').focus()}
-$('copyB').onclick=async()=>{const i=$('invL');try{await navigator.clipboard.writeText(i.value);$('copyB').textContent='Copied'}catch{i.focus();i.select();let ok=false;try{ok=document.execCommand('copy')}catch{}$('copyB').textContent=ok?'Copied':'Now copy the selected link'}};
+  $('invC').textContent=net.code;$('invL').value=net.duel?linkForDuel({code:net.code,side:me,no:net.no,ch:net.ch}):linkFor({code:net.code,side:me,no:net.no,pack:pack(moves,'000',net.resigned)});$('copyB').textContent=home()?'Copy link':'Copy code';$('invL').hidden=!home();if(!home()){$('invL').value=net.code;$('invP').textContent='Send this code. Your friend opens the game, goes to the Great hall, picks Friend online and types it in. Every move shows up live on both screens.'}$('invite').hidden=false;$('copyB').focus()}
+$('copyB').onclick=async()=>{const i=$('invL');try{if(APP)APP.copy(i.value);else await navigator.clipboard.writeText(i.value);$('copyB').textContent='Copied'}catch{i.focus();i.select();let ok=false;try{ok=document.execCommand('copy')}catch{}$('copyB').textContent=ok?'Copied':'Now copy the selected link'}};
 $('repX').onclick=()=>$('rep').hidden=true;
-$('shareB').hidden=!(hosted()&&navigator.share);$('shareB').onclick=()=>navigator.share({title:'Wizard chess',text:'Play me at wizard chess',url:$('invL').value}).catch(()=>{});
+$('shareB').hidden=!(APP||hosted()&&navigator.share);$('shareB').onclick=()=>APP?APP.share(home()?'Play me at wizard chess: '+$('invL').value:'Play me at Wizard chess. My code is '+net.code):navigator.share({title:'Wizard chess',text:'Play me at wizard chess',url:$('invL').value}).catch(()=>{});
 $('invX').onclick=()=>$('invite').hidden=true;
 // The game starts at once. The live connection comes up behind it and is never something to wait for.
 function seat(n,side){hangUp();live=null;cfg.mode='net';if(cfg.kind!='plain')cfg.kind='duel';net=n;begin(side);dial()}
@@ -305,6 +307,10 @@ $('rulesB').onclick=()=>{wake();sfx.page();$('book').innerHTML=Object.entries(CA
 {const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),R=(a,b)=>a+Math.random()*(b-a);x.fillStyle='#e6d2a2';x.fillRect(0,0,512,512);for(let i=0;i<46;i++){const X=R(0,512),Y=R(0,512),r=R(30,130),q=x.createRadialGradient(X,Y,0,X,Y,r),d=Math.random()<.5;q.addColorStop(0,d?'rgba(150,104,48,.10)':'rgba(255,244,212,.16)');q.addColorStop(1,'transparent');x.fillStyle=q;for(const ox of [-512,0,512])for(const oy of [-512,0,512]){x.save();x.translate(ox,oy);x.fillRect(X-r,Y-r,2*r,2*r);x.restore()}}for(let i=0;i<900;i++){x.strokeStyle=Math.random()<.5?'rgba(96,62,26,.07)':'rgba(255,248,222,.12)';x.lineWidth=R(.5,1.2);const X=R(0,512),Y=R(0,512),a=R(0,6.3),l=R(4,22);x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+Math.cos(a)*l/2+R(-3,3),Y+Math.sin(a)*l/2+R(-3,3),X+Math.cos(a)*l,Y+Math.sin(a)*l);x.stroke()}document.documentElement.style.setProperty('--paper',`url(${c.toDataURL('image/jpeg',.85)})`)}
 $('plan').innerHTML=plan();
 
+// The Android back button: close what's open, then step out of the room, then out of the game. False means leave the app.
+self.wizardBack=()=>{const up=i=>!$(i).hidden;if(!booted)return false;for(const [s,b] of [['snd','sndX'],['quiz'],['rep','repX'],['maker','mX'],['rules','rulesX'],['lore','loreX'],['how','howX'],['invite','invX'],['own','ownK'],['over','lookB']])if(up(s)){b?$(b).click():$(s).hidden=true;return true}
+  if(up('talk'))return $('tSkip').hidden?$('tNext').click():$('tSkip').click(),true;if(up('promo'))return true;if(up('menu')){if(room!='map'){$('backB').click();return true}if(!$('contB').hidden){$('contB').click();return true}return false}if(pickd){drop();return true}$('menuB').click();return true};
+if('serviceWorker'in navigator&&hosted()&&!APP&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // ---- boot ----
 async function boot(d){
   try{S=await createScene($('stage'),p=>$('load').firstChild.style.width=p*100+'%')}

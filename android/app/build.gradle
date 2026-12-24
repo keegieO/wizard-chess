@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' }
+
+// The app carries the same files as the website, so there is only one copy of the game to look after.
+def web = layout.buildDirectory.dir('web')
+def syncWeb = tasks.register('syncWeb', Sync) {
+    from(rootDir.parentFile) { include '*.js', 'index.html', 'assets/**', 'fonts/**', 'icons/icon-192.png', 'sfx/**', 'vendor/**', 'CREDITS.txt'; exclude 'sw.js' }
+    into web.map { it.dir('game') }
+}
+
+android {
+    namespace 'com.austxn.wizardchess'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.austxn.wizardchess' // can't be changed once it has been uploaded to Google Play
+        minSdk 26
+        targetSdk 36
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName "1.0.${versionCode}"
+        buildConfigField 'String', 'SITE', "\"${project.property('siteUrl')}\""
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.assets.srcDirs = [web]
+    def key = System.getenv('KEY_FILE')
+    if (key) signingConfigs { upload { storeFile file(key); storeType 'pkcs12'; storePassword System.getenv('KEY_PASS'); keyAlias 'upload'; keyPassword System.getenv('KEY_PASS') } }
+    buildTypes { release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'keep.pro'; if (key) signingConfig signingConfigs.upload } }
+    lint { checkReleaseBuilds false }
+}
+tasks.named('preBuild') { dependsOn syncWeb }
