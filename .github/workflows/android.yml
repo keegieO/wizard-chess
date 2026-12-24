@@ -1,9 +1,9 @@
-# Builds the Android app. Run it from the Actions tab, or push a change to android/.
+# Builds the Android app after every push to main. You can also run it from the Actions tab.
 # It puts the files on the repo's Releases page: the .aab is for Google Play, the .apk is for trying on a phone.
 name: Android app
 on:
   workflow_dispatch:
-  push: { branches: [main], paths: ['android/**', '.github/workflows/android.yml'] }
+  push: { branches: [main, android-build], paths-ignore: ['**.md', 'vercel.json'] }
 permissions: { contents: write }
 concurrency: { group: android, cancel-in-progress: true }
 jobs:
@@ -44,6 +44,7 @@ jobs:
         if: always()
         with: { name: test-phone, path: shots }
       - name: Put the files on the Releases page
+        if: github.ref == 'refs/heads/main'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release delete android --yes --cleanup-tag 2>/dev/null || true
