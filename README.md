@@ -21,9 +21,13 @@ Progress is saved in the browser on that device.
 
 Every push to `main` updates the site.
 
+## Put it online with GitHub Pages (quickest)
+
+Repo **Settings > Pages**, set Source to **Deploy from a branch**, pick `main` and `/ (root)`, then Save. After a minute or two it's at `https://keegieo.github.io/wizard-chess/`. Vercel works too, but you only need one of them.
+
 ## On a phone
 
-It works in any phone browser, upright or sideways. On an iPhone, open the site in Safari and use Share > Add to Home Screen to get it as an app.
+It works in any phone browser, upright or sideways, with menus made to fit the screen. Computers and tablets get the full-size version from the same link. On an iPhone, open the site in Safari and use Share > Add to Home Screen to get it as an app.
 
 The `android/` folder is the Android app, built by GitHub after every push. [How to put it on Google Play](android/PLAY-STORE.md).
 
@@ -35,7 +39,7 @@ Then open http://localhost:3000. Opening `index.html` by double-clicking won't w
 
 ## Playing a friend
 
-Menu > Friend online > Invite a friend, then send the link. No accounts. Moves travel through two free public MQTT relays (EMQX and HiveMQ), so only the moves, a random ID and your wizard's name and stats go through them. To use your own relay, change `RELAYS` in `net.js`.
+Press Play a friend on a phone, or Great hall > Friend online on a computer. Send the link and they're in after typing a name. No accounts. Moves travel through two free public MQTT relays (EMQX and HiveMQ), so only the moves, a random ID and your wizard's name and stats go through them. To use your own relay, change `RELAYS` in `net.js`.
 
 If a game won't connect, the browser console shows relay errors.
 

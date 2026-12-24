@@ -43,6 +43,7 @@ Object.assign(PIC,{
  rBook:[['M22 10H72Q80 10 80 18V90H28Q18 90 18 80V16Q18 10 22 10Z',1],['M26 78H72M26 78q-3 3 0 6h46',0,3,2],['M49 24l5 13 13 5-13 5-5 13-5-13-13-5 13-5z',2]],
  rShop:[['M14 40L22 14H78L86 40Q86 50 76 50 68 50 65 43 61 50 50 50 39 50 35 43 32 50 24 50 14 50 14 40Z',1],['M22 56V90H78V56',0,5],['M44 90V66h22v24M30 66h6v10h-6z',0,3.5]],
  rFeats:[['M50 8L88 20V48C88 72 68 86 50 94C32 86 12 72 12 48V20Z',1],['M50 28l6 14 15 2-11 10 3 15-13-8-13 8 3-15-11-10 15-2z',2]],
+ rHelp:[['M50 8a42 42 0 1 0 .1 0z',1],['M36 38q1-15 15-15 14 0 14 13 0 9-9 13-6 4-6 11M50 73v2',0,8,2]],
  lock:[['M24 44H76V90H24Z',1],['M34 44V30C34 10 66 10 66 30V44',0,7],['M50 60a5 5 0 1 0 .1 0zM48 66h4v12h-4z',2]]});
 const INK='#2b1a10',PAPER='#ecdcb4';
 const draw=(L,ink,paper)=>L.map(([d,f,w,c])=>f?`<path d="${d}" fill="${f==2?paper:ink}" fill-rule="nonzero"/>`:`<path d="${d}" fill="none" stroke="${c==2?paper:ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');

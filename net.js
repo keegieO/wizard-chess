@@ -50,13 +50,14 @@ async function viaRelay(code,me,onPeers,onLink){
   const mqtt=await loadLib(),base='austxn-wizard-chess/1/'+code,mine=base+'/s/'+me,flag=base+'/on/'+me,keep={qos:1,retain:true,properties:{messageExpiryInterval:259200}};
   let last=null,left=false,q=Date.now();const boxes=RELAYS.map(()=>({s:new Map(),on:new Set(),up:false}));
   const push=()=>{if(left)return;const all=new Map();for(const b of boxes)for(const [c,p] of b.s){const h=all.get(c);if(!h||p.q>h.q)all.set(c,p)}onPeers([...all].filter(([c])=>c!=me).map(([c,p])=>({...p,here:boxes.some(b=>b.on.has(c))})))};
-  const cl=RELAYS.map((url,i)=>{const b=boxes[i],m=mqtt.connect(url,{protocolVersion:5,clientId:'wc'+rid(14),clean:true,keepalive:20,reconnectPeriod:2000,connectTimeout:8000,will:{topic:flag,payload:'',qos:1,retain:true}});
+  const cl=RELAYS.map((url,i)=>{const b=boxes[i],m=mqtt.connect(url,{protocolVersion:5,clientId:'wc'+rid(14),clean:true,keepalive:20,reconnectPeriod:1000,connectTimeout:8000,will:{topic:flag,payload:'',qos:1,retain:true}});
     m.on('connect',()=>{b.up=true;b.on.clear();m.subscribe(base+'/#',{qos:1});m.publish(flag,'1',{qos:1,retain:true,properties:{messageExpiryInterval:3600}});if(last)m.publish(mine,last,keep);onLink(true)});
     m.on('close',()=>{b.up=false;b.on.clear();push();if(!boxes.some(x=>x.up))onLink(false)});m.on('error',e=>console.warn('relay',url,e.message));
     m.on('message',(t,raw)=>{const [kind,c]=t.slice(base.length+1).split('/'),x=raw.toString();if(x.length>6000||!c)return;
       if(kind=='on'){if(x)b.on.add(c);else{b.on.delete(c);if(c==me&&!left)m.publish(flag,'1',{qos:1,retain:true})}} // our own old connection timing out must not mark us gone
       else if(kind=='s'){if(!x)b.s.delete(c);else try{const p=JSON.parse(x);if(ok(p)&&p.c==c)b.s.set(c,p)}catch{}}push()});return m});
-  const wakeUp=()=>{if(document.visibilityState=='visible')cl.forEach((m,i)=>{if(!boxes[i].up&&!left)m.reconnect()})};document.addEventListener('visibilitychange',wakeUp);
+  // A phone cuts the line when you switch apps, often without telling the page. Coming back, dial again rather than trust it.
+  let gone=0;const wakeUp=()=>{if(document.visibilityState!='visible'){gone=Date.now();return}const long=gone&&Date.now()-gone>5000;gone=0;cl.forEach((m,i)=>{if(left)return;if(!boxes[i].up)m.reconnect();else if(long)m.stream?.destroy?.()})};document.addEventListener('visibilitychange',wakeUp);
   const stop=()=>{left=true;document.removeEventListener('visibilitychange',wakeUp);cl.forEach((m,i)=>{if(boxes[i].up){m.publish(mine,'',{qos:1,retain:true});m.publish(flag,'',{qos:1,retain:true})}m.end()})};
   for(let i=0;i<120&&!boxes.some(b=>b.up);i++)await new Promise(r=>setTimeout(r,100));
   if(!boxes.some(b=>b.up)){stop();throw Error('relays down')}
