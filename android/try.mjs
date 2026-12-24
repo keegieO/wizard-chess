@@ -11,5 +11,6 @@ await js(`document.querySelector('[data-go=hall]').click()`);await wait(1);await
 await js(`wizardChess.play('e4');0`);let mv='';for(let i=0;i<25;i++){await wait(4);mv=await js(`document.querySelector('#moves').innerText.replace(/\\n/g,' ')`);if((mv.match(/[a-h][1-8]/g)||[]).length>1)break}
 console.log('moves:',mv);const played=(mv.match(/[a-h][1-8]/g)||[]).length>1;
 execSync('adb shell settings put system accelerometer_rotation 0 && adb shell settings put system user_rotation 1');await wait(12);shot('4-sideways');console.log('sideways:',await js('innerWidth+"x"+innerHeight'));execSync('adb shell settings put system user_rotation 0');await wait(5);
-key(4);await wait(3);const menu=await js('!document.querySelector("#menu").hidden');console.log('back opens the menu:',menu);shot('5-back');
+await js('self.backs=[];const f=wizardBack;self.wizardBack=()=>{const r=f();backs.push(r);return r};0');console.log('in front:',execSync('adb shell dumpsys window | grep -m1 mCurrentFocus').toString().trim());key(4);let menu=false;for(let i=0;i<10&&menu!==true;i++){await wait(3);menu=await js('!document.querySelector("#menu").hidden')}
+console.log('back presses the page saw:',await js('JSON.stringify([backs,document.hidden,document.querySelector("#menu").hidden,document.querySelector("#over").hidden,document.querySelector("#say").innerText])'));console.log('back opens the menu:',menu);shot('5-back');
 process.exit(played&&menu===true?0:1);

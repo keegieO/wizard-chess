@@ -43,6 +43,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-phone, path: shots }
+      - name: TEMP results branch
+        if: always() && github.ref != 'refs/heads/main'
+        run: |
+          mkdir /tmp/r && cp -r shots out /tmp/r/ && cd /tmp/r && git init -q -b android-results && git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm results
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-results
       - name: Put the files on the Releases page
         if: github.ref == 'refs/heads/main'
         env: { GH_TOKEN: '${{ github.token }}' }
